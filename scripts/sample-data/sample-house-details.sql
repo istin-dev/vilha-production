@@ -1,0 +1,21 @@
+-- Demo values for the [Sample] house listings only (ids sample-rent-* / sample-sale-*).
+UPDATE properties SET facing='EAST', open_sides='FRONT,LEFT' WHERE id='sample-rent-01' AND property_type='House';
+UPDATE properties SET facing='NORTH', open_sides='FRONT' WHERE id='sample-rent-04' AND property_type='House';
+UPDATE properties SET facing='WEST', open_sides='FRONT,BACK,LEFT' WHERE id='sample-rent-07' AND property_type='House';
+UPDATE properties SET facing='SOUTH', open_sides='FRONT,RIGHT' WHERE id='sample-rent-10' AND property_type='House';
+UPDATE properties SET facing='EAST', open_sides='FRONT,BACK' WHERE id='sample-rent-13' AND property_type='House';
+UPDATE properties SET facing='NORTH', open_sides='FRONT,LEFT,RIGHT' WHERE id='sample-rent-16' AND property_type='House';
+UPDATE properties SET facing='EAST', open_sides='FRONT' WHERE id='sample-rent-19' AND property_type='House';
+UPDATE properties SET facing='WEST', open_sides='FRONT,BACK,LEFT,RIGHT' WHERE id='sample-rent-22' AND property_type='House';
+UPDATE properties SET facing='SOUTH', open_sides='FRONT,LEFT' WHERE id='sample-rent-25' AND property_type='House';
+UPDATE properties SET facing='NORTH', open_sides='FRONT,RIGHT' WHERE id='sample-rent-28' AND property_type='House';
+UPDATE properties SET facing='SOUTH', open_sides='FRONT,LEFT,RIGHT' WHERE id='sample-sale-02' AND property_type='House';
+UPDATE properties SET facing='EAST', open_sides='FRONT' WHERE id='sample-sale-05' AND property_type='House';
+UPDATE properties SET facing='NORTH', open_sides='FRONT,BACK,LEFT,RIGHT' WHERE id='sample-sale-08' AND property_type='House';
+UPDATE properties SET facing='EAST', open_sides='FRONT,LEFT' WHERE id='sample-sale-11' AND property_type='House';
+UPDATE properties SET facing='WEST', open_sides='FRONT,RIGHT' WHERE id='sample-sale-14' AND property_type='House';
+UPDATE properties SET facing='SOUTH', open_sides='FRONT,LEFT' WHERE id='sample-sale-17' AND property_type='House';
+UPDATE properties SET facing='NORTH', open_sides='FRONT' WHERE id='sample-sale-20' AND property_type='House';
+UPDATE properties SET facing='EAST', open_sides='FRONT,BACK,LEFT' WHERE id='sample-sale-23' AND property_type='House';
+UPDATE properties SET facing='NORTH', open_sides='FRONT,RIGHT' WHERE id='sample-sale-26' AND property_type='House';
+UPDATE properties SET facing='WEST', open_sides='FRONT,BACK' WHERE id='sample-sale-29' AND property_type='House';

@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-10-18T06:23:32.559Z",
+  "deployment": "a57f480d",
+  "worker": "66055981-609d-4224-bfd9-258132c1cdfe",
+  "bundle": "/assets/index-Cwy2H0LK.js",
+  "checks": [
+    "Public covers visible in live listing metadata and original-image endpoints; contacts remain private",
+    "User unlock list and admin restore require authentication",
+    "Production serves final admin restoration and separate unlocked-properties frontend"
+  ]
+}

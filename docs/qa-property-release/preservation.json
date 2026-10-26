@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-18",
+  "workerVersion": "bdb20179-9545-4e59-bcc6-75daa40da062",
+  "pagesDeployment": "3230d483",
+  "migration": "0014_property_credits.sql",
+  "beforeAndAfter": {
+    "properties": 30,
+    "priceMinorTotal": 6528200000,
+    "areaSqftTotal": 120689,
+    "descriptionLengthTotal": 7305,
+    "explicitFreePropertyIds": ["sample-rent-01"],
+    "users": 10,
+    "paymentRecords": 22
+  },
+  "ownerSelectionTablesAfterCleanup": 0,
+  "ownerLimitSettingsAfterCleanup": 0,
+  "initialCreditsForFutureNewAccounts": 4,
+  "existingResetAccountCreditsRestored": false,
+  "apiTestsPassed": 62,
+  "fixtureBrowserScenariosPassed": 10,
+  "paymentsEnabled": false,
+  "realProviderChargeVerified": false
+}

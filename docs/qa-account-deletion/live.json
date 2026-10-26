@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-10-18T07:28:28.539Z",
+  "worker": "3d5c7180-e247-453b-9967-21815699ad9b",
+  "deployment": "a581db4b",
+  "entry": "/assets/index-D6sBCHXN.js",
+  "checks": [
+    "GET /health: 200",
+    "GET /v1/manage/users: 401",
+    "DELETE /v1/manage/users/qa-live-probe: 401",
+    "Final admin deletion/confirmation/retry frontend is live; no privileged service identity in browser code",
+    "Existing public property access rules and disabled checkout preserved"
+  ],
+  "realAccountsDeleted": 0,
+  "liveProviderTest": "Temporary QA Firebase identity created, deleted and confirmed absent; absent-user retry passed"
+}

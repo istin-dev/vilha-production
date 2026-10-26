@@ -1,0 +1,16 @@
+[
+  {
+    "width": 375,
+    "contactDetails": true,
+    "grievanceLink": true,
+    "overflow": false,
+    "browserErrors": []
+  },
+  {
+    "width": 1440,
+    "contactDetails": true,
+    "grievanceLink": true,
+    "overflow": false,
+    "browserErrors": []
+  }
+]

@@ -1,0 +1,8 @@
+flowchart LR
+Browser[React SPA / Cloudflare Pages] -->|Bearer API|Worker[Hono Worker]
+Browser --> Firebase[Firebase Auth]
+Worker -->|JWKS verify|Firebase
+Worker --> D1[(D1 metadata and photo BLOBs)]
+Worker --> Rate[Durable Object RateLimiter]
+Worker <-->|orders, signed webhook, status| Cashfree[Cashfree]
+Worker -. future private binding .-> R2[(R2 not configured)]

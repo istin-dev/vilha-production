@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-10-18T05:45:39.252Z",
+  "deployment": "329356ba",
+  "bundle": "/assets/index-BmJ4-oO5.js",
+  "checks": [
+    "Production serves final frontend build",
+    "Admin unlock list and lock action present",
+    "Property unlock scroll/focus code and locked access message present"
+  ]
+}

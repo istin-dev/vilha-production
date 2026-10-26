@@ -1,0 +1,90 @@
+[
+  {
+    "route": "/",
+    "bytes": 3483,
+    "email": true,
+    "razorpay": false,
+    "cashfree": false,
+    "heading": [
+      "Vilha"
+    ],
+    "error": ""
+  },
+  {
+    "route": "/about",
+    "bytes": 5594,
+    "email": true,
+    "razorpay": false,
+    "cashfree": false,
+    "heading": [
+      "About Vilha"
+    ],
+    "error": ""
+  },
+  {
+    "route": "/contact",
+    "bytes": 3881,
+    "email": true,
+    "razorpay": false,
+    "cashfree": false,
+    "heading": [
+      "Contact us"
+    ],
+    "error": ""
+  },
+  {
+    "route": "/privacy",
+    "bytes": 8062,
+    "email": true,
+    "razorpay": true,
+    "cashfree": false,
+    "heading": [
+      "Privacy policy"
+    ],
+    "error": ""
+  },
+  {
+    "route": "/terms",
+    "bytes": 8356,
+    "email": true,
+    "razorpay": false,
+    "cashfree": false,
+    "heading": [
+      "Terms &amp; conditions"
+    ],
+    "error": ""
+  },
+  {
+    "route": "/refund",
+    "bytes": 7063,
+    "email": true,
+    "razorpay": false,
+    "cashfree": false,
+    "heading": [
+      "Refund &amp; cancellation policy"
+    ],
+    "error": ""
+  },
+  {
+    "route": "/delivery",
+    "bytes": 5938,
+    "email": true,
+    "razorpay": false,
+    "cashfree": false,
+    "heading": [
+      "Service delivery policy"
+    ],
+    "error": ""
+  },
+  {
+    "route": "/plans",
+    "bytes": 3483,
+    "email": true,
+    "razorpay": false,
+    "cashfree": false,
+    "heading": [
+      "Vilha"
+    ],
+    "error": ""
+  }
+]

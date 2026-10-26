@@ -1,0 +1,10 @@
+PASS 375px plans, explicit contact unlock, balance and expiry UI
+PASS 375px simulated checkout, delayed confirmation, balance refresh and purchased-credit unlock
+PASS 375px no-plan guidance and support link without exposing contact details
+PASS 375px admin package, photo and shared free-owner controls
+PASS 375px categorized owner photo uploads
+PASS 1440px plans, explicit contact unlock, balance and expiry UI
+PASS 1440px simulated checkout, delayed confirmation, balance refresh and purchased-credit unlock
+PASS 1440px no-plan guidance and support link without exposing contact details
+PASS 1440px admin package, photo and shared free-owner controls
+PASS 1440px categorized owner photo uploads

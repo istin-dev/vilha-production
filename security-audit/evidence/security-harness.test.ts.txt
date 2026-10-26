@@ -1,0 +1,300 @@
+// Security audit harness (15 Oct 2026). Runs the real Worker code against the real SQL migrations on an
+// in-memory SQLite database. Authentication is replaced by a test header that loads the D1 user row
+// (including BLOCKED status); real Firebase JWT verification is tested separately against production
+// with forged tokens. Each `it` records one audit test ID.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, readdirSync } from 'node:fs';
+import type { Context, Next } from 'hono';
+import type { Env, Variables } from '../src/types';
+
+vi.mock('../src/lib/security', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/lib/security')>();
+  const authenticate = async (c: Context<{ Bindings: Env; Variables: Variables }>, next: Next) => {
+    const uid = c.req.header('x-test-user');
+    if (!uid) return c.json({ error: { code: 'UNAUTHENTICATED' } }, 401);
+    const row = await c.env.DB.prepare('SELECT * FROM users WHERE firebase_uid=?').bind(uid).first<any>();
+    if (!row || row.status === 'BLOCKED') return c.json({ error: { code: 'INVALID_TOKEN' } }, 401);
+    c.set('user', { uid, email: row.email, name: row.display_name, role: row.role, authTime: 1 });
+    await next();
+  };
+  return { ...original, authenticate, optionalAuthenticate: async (c: Context<{ Bindings: Env; Variables: Variables }>, next: Next) => (c.req.header('x-test-user') ? authenticate(c, next) : next()) };
+});
+import worker from '../src/index';
+import { hmacHex } from '../src/lib/security';
+
+let db: DatabaseSync;
+let env: Env;
+const stamp = () => new Date().toISOString();
+function prepared(sql: string) {
+  let values: any[] = [];
+  const s = {
+    bind: (...a: any[]) => { values = a.map((v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v)); return s; },
+    first: async () => db.prepare(sql).get(...values) || null,
+    all: async () => ({ success: true, results: db.prepare(sql).all(...values) }),
+    run: async () => { const r = db.prepare(sql).run(...values); return { success: true, meta: { changes: Number(r.changes) }, results: [] }; },
+  };
+  return s;
+}
+const call = (path: string, uid = '', method = 'GET', body?: unknown, headers: Record<string, string> = {}) =>
+  worker.fetch(new Request(`https://audit.local${path}`, { method, headers: { 'content-type': 'application/json', ...(uid ? { 'x-test-user': uid } : {}), ...headers }, body: body === undefined ? undefined : typeof body === 'string' || body instanceof Uint8Array ? (body as any) : JSON.stringify(body) }), env, {} as ExecutionContext);
+const upload = (pid: string, uid: string, bytes: Uint8Array, type = 'image/jpeg') => call(`/v1/owner/properties/${pid}/images`, uid, 'POST', bytes, { 'content-type': type });
+const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
+const listing = { title: 'Independent house near bus stand', description: 'A detailed and accurate property description.', purpose: 'SALE', propertyType: 'House', priceMinor: 45_00_000_00, bedrooms: 2, bathrooms: 2, areaSqft: 1200, locality: 'Gingee Road', address: '12 Private Street', submit: false };
+const row = (sql: string, ...a: any[]) => db.prepare(sql).get(...a) as any;
+
+async function createListing(uid: string, extra: Record<string, unknown> = {}) {
+  const res = await call('/v1/owner/properties', uid, 'POST', { ...listing, ...extra });
+  return ((await res.json()) as any).data?.id as string;
+}
+async function approve(pid: string, uid: string) {
+  await call(`/v1/owner/properties/${pid}`, uid, 'PUT', { ...listing, submit: true });
+  await call(`/v1/admin/properties/${pid}/review`, 'admin', 'POST', { decision: 'APPROVE' });
+}
+
+beforeEach(() => {
+  db = new DatabaseSync(':memory:');
+  const dir = new URL('../../../migrations/', import.meta.url);
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  for (const [uid, role, status] of [['admin', 'ADMIN', 'ACTIVE'], ['admin2', 'ADMIN', 'ACTIVE'], ['ownerA', 'OWNER', 'ACTIVE'], ['ownerB', 'OWNER', 'ACTIVE'], ['customer', 'CUSTOMER', 'ACTIVE'], ['blocked', 'OWNER', 'BLOCKED']])
+    db.prepare("INSERT INTO users(firebase_uid,email,display_name,phone,role,status,created_at,updated_at) VALUES(?,?,?,'9994115566',?,?,?,?)").run(uid!, `${uid}@example.com`, uid!, role!, status!, stamp(), stamp());
+  env = {
+    DB: { prepare: prepared, batch: async (st: any[]) => { db.exec('BEGIN'); try { const o = []; for (const s of st) o.push(await s.run()); db.exec('COMMIT'); return o; } catch (e) { db.exec('ROLLBACK'); throw e; } } } as unknown as D1Database,
+    RATE_LIMITER: { idFromName: (n: string) => n, get: () => ({ fetch: async () => Response.json({ allowed: true, remaining: 1, reset: 0 }) }) } as unknown as DurableObjectNamespace,
+    ENVIRONMENT: 'test', ALLOWED_ORIGINS: 'https://vilha.in', FIREBASE_PROJECT_ID: 'test', DEFAULT_OWNER_QUOTA: '5', MAX_PROPERTY_IMAGES: '10', MAX_UPLOAD_BYTES: '1400000', IMAGES_PUBLIC_URL: 'https://audit.local/v1/images',
+  } as Env;
+});
+afterEach(() => db.close());
+
+describe('BFLA — function-level authorization', () => {
+  const adminRoutes: [string, string][] = [['GET', '/v1/admin/overview'], ['GET', '/v1/admin/properties/pending'], ['POST', '/v1/admin/properties/x/review'], ['POST', '/v1/admin/users/x/block'], ['POST', '/v1/admin/users/x/unblock'], ['PATCH', '/v1/admin/users/x/role'], ['POST', '/v1/admin/plans'], ['PATCH', '/v1/admin/settings/district'], ['GET', '/v1/manage/listings'], ['GET', '/v1/manage/users'], ['GET', '/v1/manage/payments'], ['GET', '/v1/manage/subscriptions'], ['GET', '/v1/manage/activity'], ['GET', '/v1/manage/settings'], ['PATCH', '/v1/manage/settings'], ['GET', '/v1/manage/plans'], ['POST', '/v1/manage/plans'], ['PATCH', '/v1/manage/plans/x'], ['DELETE', '/v1/manage/plans/x'], ['PATCH', '/v1/manage/listings/x'], ['DELETE', '/v1/manage/listings/x'], ['PATCH', '/v1/manage/listings/x/free'], ['PATCH', '/v1/manage/users/x/listing'], ['GET', '/v1/manage/messages'], ['PATCH', '/v1/manage/messages/x']];
+  it('AUTHZ-01 customers and owners get 403 on every admin route', async () => {
+    for (const uid of ['customer', 'ownerA']) for (const [m, p] of adminRoutes) expect(`${uid} ${m} ${p} ${(await call(p, uid, m, m === 'GET' || m === 'DELETE' ? undefined : {})).status}`).toBe(`${uid} ${m} ${p} 403`);
+  });
+  it('AUTHZ-02 customers get 403 on owner routes', async () => {
+    for (const [m, p] of [['GET', '/v1/owner/properties'], ['POST', '/v1/owner/properties'], ['PUT', '/v1/owner/properties/x'], ['POST', '/v1/owner/properties/x/archive'], ['POST', '/v1/owner/properties/x/images'], ['PATCH', '/v1/owner/properties/x/images/order']] as const)
+      expect((await call(p, 'customer', m, m === 'GET' ? undefined : {})).status).toBe(403);
+  });
+  it('AUTHZ-03 blocked accounts are rejected everywhere (D1 status check)', async () => {
+    for (const p of ['/v1/me', '/v1/owner/properties', '/v1/workspace/enquiries']) expect((await call(p, 'blocked')).status).toBe(401);
+  });
+});
+
+describe('BOLA / IDOR — object-level authorization between two owners', () => {
+  it('AUTHZ-04 owner B cannot read, edit, archive, reorder or change photos of owner A’s listing', async () => {
+    const pid = await createListing('ownerA');
+    expect((await upload(pid, 'ownerA', fixture('photo-800x600.jpg'))).status).toBe(201);
+    const imageId = (row('SELECT id FROM property_images WHERE property_id=?', pid)).id;
+    expect((await call(`/v1/workspace/listings/${pid}`, 'ownerB')).status).toBe(404);
+    expect((await call(`/v1/workspace/images/${imageId}`, 'ownerB')).status).toBe(404);
+    expect((await call(`/v1/owner/properties/${pid}`, 'ownerB', 'PUT', { ...listing, title: 'Hijacked listing title' })).status).toBe(404);
+    expect((await call(`/v1/owner/properties/${pid}/archive`, 'ownerB', 'POST')).status).toBe(404);
+    expect((await call(`/v1/owner/properties/${pid}/images/order`, 'ownerB', 'PATCH', { imageIds: [imageId] })).status).toBe(409);
+    expect((await upload(pid, 'ownerB', fixture('photo-800x600.jpg'))).status).toBe(404);
+    expect((await call(`/v1/workspace/listings/${pid}/images/${imageId}`, 'ownerB', 'DELETE')).status).toBe(409);
+    const after = row('SELECT title,state,owner_uid FROM properties WHERE id=?', pid);
+    expect(after).toMatchObject({ title: listing.title, state: 'DRAFT', owner_uid: 'ownerA' });
+    expect(row("SELECT COUNT(*) n FROM property_images WHERE property_id=? AND status!='DELETED'", pid).n).toBe(1);
+  });
+  it('AUTHZ-05 owner B cannot delete owner A’s photo by pairing it with B’s own listing id', async () => {
+    const a = await createListing('ownerA');
+    const b = await createListing('ownerB');
+    await upload(a, 'ownerA', fixture('photo-800x600.jpg'));
+    const imageId = row('SELECT id FROM property_images WHERE property_id=?', a).id;
+    await call(`/v1/workspace/listings/${b}/images/${imageId}`, 'ownerB', 'DELETE');
+    await call(`/v1/owner/properties/${b}/images/order`, 'ownerB', 'PATCH', { imageIds: [imageId] });
+    expect(row('SELECT status,property_id,sort_order FROM property_images WHERE id=?', imageId)).toMatchObject({ status: 'STAGED', property_id: a, sort_order: 0 });
+    expect(row('SELECT COUNT(*) n FROM property_image_data WHERE image_id=?', imageId).n).toBe(1);
+  });
+  it('AUTHZ-06 enquiries: only the receiving owner can change status; others see only their own', async () => {
+    const pid = await createListing('ownerA'); await approve(pid, 'ownerA');
+    db.prepare("INSERT INTO enquiries(id,property_id,customer_uid,owner_uid,message,status,created_at,updated_at) VALUES('e1',?,'customer','ownerA','Is this available please?','OPEN',?,?)").run(pid, stamp(), stamp());
+    expect((await call('/v1/workspace/enquiries/e1', 'ownerB', 'PATCH', { status: 'CLOSED' })).status).toBe(404);
+    expect((await call('/v1/workspace/enquiries/e1', 'customer', 'PATCH', { status: 'CLOSED' })).status).toBe(404);
+    expect(((await (await call('/v1/workspace/enquiries', 'ownerB')).json()) as any).data).toHaveLength(0);
+    expect(((await (await call('/v1/enquiries', 'ownerB')).json()) as any).data).toHaveLength(0);
+    expect(row("SELECT status FROM enquiries WHERE id='e1'").status).toBe('OPEN');
+  });
+  it('AUTHZ-07 payment status of another user’s order is not disclosed', async () => {
+    db.prepare("INSERT INTO payments(id,user_uid,plan_id,razorpay_order_id,amount_minor,currency,status,receipt,created_at,updated_at) VALUES('p1','customer','gold','order_x',19900,'INR','CAPTURED','r1',?,?)").run(stamp(), stamp());
+    expect((await call('/v1/payments/order_x/status', 'ownerB')).status).toBe(404);
+    expect((await call('/v1/payments/order_x/status', 'customer')).status).toBe(200);
+  });
+});
+
+describe('Mass assignment, privilege escalation and approval bypass', () => {
+  it('AUTHZ-08 client-supplied state/owner/premium/free fields are ignored on create and update', async () => {
+    const pid = await createListing('ownerA', { state: 'APPROVED', owner_uid: 'ownerB', ownerUid: 'ownerB', is_premium: 1, free_preview: 1, district: 'Elsewhere', slug: 'chosen-slug' });
+    expect(row('SELECT state,owner_uid,is_premium,free_preview,district,slug FROM properties WHERE id=?', pid)).toMatchObject({ state: 'DRAFT', owner_uid: 'ownerA', is_premium: 0, free_preview: 0, district: 'Villupuram' });
+    expect(row('SELECT slug FROM properties WHERE id=?', pid).slug).not.toBe('chosen-slug');
+    await call(`/v1/owner/properties/${pid}`, 'ownerA', 'PUT', { ...listing, state: 'APPROVED', approved_at: stamp(), submit: false });
+    expect(row('SELECT state,approved_at FROM properties WHERE id=?', pid)).toMatchObject({ state: 'DRAFT', approved_at: null });
+  });
+  it('AUTHZ-09 owners cannot self-approve; submit only reaches PENDING_REVIEW', async () => {
+    const pid = await createListing('ownerA');
+    await call(`/v1/owner/properties/${pid}`, 'ownerA', 'PUT', { ...listing, submit: true });
+    expect(row('SELECT state FROM properties WHERE id=?', pid).state).toBe('PENDING_REVIEW');
+    expect((await call(`/v1/admin/properties/${pid}/review`, 'ownerA', 'POST', { decision: 'APPROVE' })).status).toBe(403);
+    expect((await call(`/v1/manage/listings/${pid}`, 'ownerA', 'PATCH', { action: 'restore' })).status).toBe(403);
+    expect((await call('/v1/properties/' + row('SELECT slug FROM properties WHERE id=?', pid).slug)).status).toBe(404);
+  });
+  it('AUTHZ-10 users cannot make themselves ADMIN through any reachable route', async () => {
+    await call('/v1/me/profile', 'customer', 'PATCH', { role: 'ADMIN', name: 'Customer Name' });
+    await call('/v1/me/owner', 'customer', 'POST', { role: 'ADMIN' });
+    expect(row("SELECT role FROM users WHERE firebase_uid='customer'").role).toBe('OWNER');
+    expect((await call('/v1/admin/users/customer/role', 'admin', 'PATCH', { role: 'ADMIN' })).status).toBe(400);
+    expect((await call('/v1/bootstrap', 'customer', 'POST', {}, { 'x-bootstrap-token': 'guess' })).status).toBe(410);
+    expect(row("SELECT role FROM users WHERE firebase_uid='customer'").role).toBe('OWNER');
+  });
+  it('AUTHZ-11 admins cannot block, demote or restrict another admin or themselves', async () => {
+    expect((await call('/v1/admin/users/admin/block', 'admin', 'POST')).status).toBe(400);
+    await call('/v1/admin/users/admin2/block', 'admin', 'POST');
+    await call('/v1/admin/users/admin2/role', 'admin', 'PATCH', { role: 'CUSTOMER' });
+    expect((await call('/v1/manage/users/admin2/listing', 'admin', 'PATCH', { restricted: true })).status).toBe(404);
+    expect(row("SELECT role,status,listing_restricted FROM users WHERE firebase_uid='admin2'")).toMatchObject({ role: 'ADMIN', status: 'ACTIVE', listing_restricted: 0 });
+  });
+  it('AUTHZ-12 listing-restricted members cannot create, edit or upload', async () => {
+    const pid = await createListing('ownerA');
+    await call('/v1/manage/users/ownerA/listing', 'admin', 'PATCH', { restricted: true });
+    expect((await call('/v1/owner/properties', 'ownerA', 'POST', listing)).status).toBe(403);
+    expect((await call(`/v1/owner/properties/${pid}`, 'ownerA', 'PUT', listing)).status).toBe(403);
+    expect((await upload(pid, 'ownerA', fixture('photo-800x600.jpg'))).status).toBe(403);
+  });
+  it('AUTHZ-13 premium cannot be obtained without a signed webhook (browser verify does not grant)', async () => {
+    env.RAZORPAY_KEY_SECRET = 'audit_secret';
+    db.prepare("INSERT INTO payments(id,user_uid,plan_id,razorpay_order_id,amount_minor,currency,status,receipt,created_at,updated_at) VALUES('p2','customer','gold','order_y',19900,'INR','CREATED','r2',?,?)").run(stamp(), stamp());
+    const signature = await hmacHex('audit_secret', 'order_y|pay_y');
+    expect((await call('/v1/payments/verify', 'customer', 'POST', { razorpay_order_id: 'order_y', razorpay_payment_id: 'pay_y', razorpay_signature: signature })).status).toBe(200);
+    expect(row("SELECT COUNT(*) n FROM subscriptions WHERE user_uid='customer'").n).toBe(0);
+    const p = await createListing('ownerA'); await approve(p, 'ownerA');
+    for (let i = 0; i < 6; i++) await createListing('ownerB').then((id) => approve(id, 'ownerB'));
+    const detail = ((await (await call(`/v1/properties/${row('SELECT slug FROM properties WHERE id=?', p).slug}`, 'customer', 'GET', undefined, { 'x-premium': 'true' })).json()) as any).data;
+    expect(detail.locked).toBe(true);
+    expect(detail.ownerPhone).toBeUndefined();
+  });
+});
+
+describe('Visibility of non-public data', () => {
+  it('VIS-01 drafts, pending, rejected and archived listings are not public by slug, search or favourites', async () => {
+    const pid = await createListing('ownerA');
+    const slug = row('SELECT slug FROM properties WHERE id=?', pid).slug;
+    for (const state of ['DRAFT', 'PENDING_REVIEW', 'REJECTED', 'ARCHIVED']) {
+      db.prepare('UPDATE properties SET state=? WHERE id=?').run(state, pid);
+      expect((await call(`/v1/properties/${slug}`)).status).toBe(404);
+      expect(((await (await call('/v1/properties?limit=24')).json()) as any).data.total).toBe(0);
+      expect((await call(`/v1/favourites/${pid}`, 'customer', 'POST')).status).toBe(404);
+      expect((await call(`/v1/properties/${pid}/enquiries`, 'customer', 'POST', { message: 'Is this available please?' })).status).toBe(404);
+    }
+  });
+  it('VIS-02 staged (unapproved) photos are never served publicly', async () => {
+    const pid = await createListing('ownerA');
+    await upload(pid, 'ownerA', fixture('photo-800x600.jpg'));
+    const imageId = row('SELECT id FROM property_images WHERE property_id=?', pid).id;
+    expect((await call(`/v1/images/d1/${imageId}`)).status).toBe(404);
+  });
+  it('VIS-03 [FINDING] published photos stay publicly downloadable after the listing is archived or returned', async () => {
+    const pid = await createListing('ownerA');
+    await upload(pid, 'ownerA', fixture('photo-800x600.jpg'));
+    await approve(pid, 'ownerA');
+    const imageId = row('SELECT id FROM property_images WHERE property_id=?', pid).id;
+    expect((await call(`/v1/images/d1/${imageId}`)).status).toBe(200);
+    await call(`/v1/manage/listings/${pid}`, 'admin', 'PATCH', { action: 'archive' });
+    const archived = await call(`/v1/images/d1/${imageId}`);
+    await call(`/v1/manage/listings/${pid}`, 'admin', 'PATCH', { action: 'restore' });
+    await call(`/v1/manage/listings/${pid}`, 'admin', 'PATCH', { action: 'return', reason: 'Inappropriate photo' });
+    const returned = await call(`/v1/images/d1/${imageId}`);
+    console.log('AUDIT VIS-03 archived image status', archived.status, '| returned image status', returned.status);
+    expect([archived.status, returned.status]).toEqual([200, 200]);
+  });
+  it('VIS-04 deleted listings and their photos are gone', async () => {
+    const pid = await createListing('ownerA');
+    await upload(pid, 'ownerA', fixture('photo-800x600.jpg'));
+    await approve(pid, 'ownerA');
+    const imageId = row('SELECT id FROM property_images WHERE property_id=?', pid).id;
+    const slug = row('SELECT slug FROM properties WHERE id=?', pid).slug;
+    expect((await call(`/v1/manage/listings/${pid}`, 'admin', 'DELETE')).status).toBe(200);
+    expect((await call(`/v1/properties/${slug}`)).status).toBe(404);
+    expect((await call(`/v1/images/d1/${imageId}`)).status).toBe(404);
+  });
+  it('VIS-05 locked detail responses never include phone, description or private address', async () => {
+    for (let i = 0; i < 6; i++) await createListing('ownerB').then((id) => approve(id, 'ownerB'));
+    const oldest = row("SELECT slug FROM properties WHERE state='APPROVED' ORDER BY approved_at LIMIT 1").slug;
+    for (const uid of ['', 'customer']) {
+      const d = ((await (await call(`/v1/properties/${oldest}`, uid)).json()) as any).data;
+      expect(d.locked).toBe(true);
+      expect(d.ownerPhone).toBeUndefined();
+      expect(d.description).toBe('');
+      expect(JSON.stringify(d)).not.toContain('12 Private Street');
+    }
+  });
+});
+
+describe('Uploads', () => {
+  it('UPL-01 rejects SVG, HTML, GIF and spoofed content types; accepts real images only', async () => {
+    const pid = await createListing('ownerA');
+    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    const html = new TextEncoder().encode('<html><script>alert(document.cookie)</script></html>');
+    const gif = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0, 0]);
+    expect((await upload(pid, 'ownerA', svg, 'image/svg+xml')).status).toBe(415);
+    expect((await upload(pid, 'ownerA', html, 'image/png')).status).toBe(415);
+    expect((await upload(pid, 'ownerA', gif, 'image/jpeg')).status).toBe(415);
+    expect((await upload(pid, 'ownerA', fixture('tiny-246x180.jpg'))).status).toBe(422);
+    expect((await upload(pid, 'ownerA', new Uint8Array(1_400_001))).status).toBe(413);
+  });
+  it('UPL-02 a JPEG header followed by HTML is stored but always served as image/* with nosniff', async () => {
+    const pid = await createListing('ownerA');
+    // Keep the real JPEG headers (including the start-of-frame segment) and append HTML.
+    const head = fixture('photo-800x600.jpg').slice(0, 1200);
+    const polyglot = new Uint8Array([...head, ...new TextEncoder().encode('<html><script>alert(1)</script></html>')]);
+    const res = await upload(pid, 'ownerA', polyglot);
+    expect(res.status).toBe(201);
+    const id = ((await res.json()) as any).data.id;
+    const served = await call(`/v1/workspace/images/${id}`, 'ownerA');
+    expect(served.headers.get('content-type')).toBe('image/jpeg');
+    expect(served.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(served.headers.get('cache-control')).toContain('no-store');
+  });
+  it.skip('UPL-03 NOT TESTED: concurrent-upload race needs real D1 (the in-memory stand-in serialises transactions)', () => {});
+});
+
+describe('Resource consumption and robustness', () => {
+  it('RES-01 [FINDING] no per-account limit or rate limit on creating listings and uploading photos', async () => {
+    const start = Date.now();
+    let created = 0, uploaded = 0;
+    for (let i = 0; i < 40; i++) {
+      const pid = await createListing('ownerA');
+      if (pid) created++;
+      for (let j = 0; j < 3; j++) if ((await upload(pid, 'ownerA', fixture('photo-1000x750-lossy.webp'), 'image/webp')).status === 201) uploaded++;
+    }
+    console.log('AUDIT RES-01 one account created', created, 'drafts and', uploaded, 'photos in', Date.now() - start, 'ms with no throttling');
+    expect(created).toBe(40);
+    expect(uploaded).toBe(120);
+  });
+  it.skip('RES-02 NOT TESTED: concurrent quota race needs real D1 (the in-memory stand-in serialises transactions)', () => {});
+  it('ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)', async () => {
+    const pid = await createListing('ownerA');
+    const statuses: Record<string, number> = {};
+    for (const [label, path, uid, method] of [['images/order', `/v1/owner/properties/${pid}/images/order`, 'ownerA', 'PATCH'], ['enquiry status', '/v1/workspace/enquiries/x', 'ownerA', 'PATCH'], ['admin role', '/v1/admin/users/ownerB/role', 'admin', 'PATCH'], ['admin legacy plans', '/v1/admin/plans', 'admin', 'POST'], ['admin legacy settings', '/v1/admin/settings/district', 'admin', 'PATCH']] as const)
+      statuses[label] = (await call(path, uid, method, '{not json')).status;
+    const body = await (await call(`/v1/owner/properties/${pid}/images/order`, 'ownerA', 'PATCH', '{not json')).json() as any;
+    console.log('AUDIT ERR-01 statuses', JSON.stringify(statuses), '| body', JSON.stringify(body));
+    expect(body.error.code).toBe('INTERNAL_ERROR');
+    expect(JSON.stringify(body)).not.toMatch(/SyntaxError|stack|sqlite/i);
+  });
+  it('INJ-01 SQL metacharacters in every search filter are treated as data', async () => {
+    const pid = await createListing('ownerA'); await approve(pid, 'ownerA');
+    for (const q of ["locality=' OR '1'='1", "locality=%25", "locality=_", "sort=price_asc;DROP TABLE users", "type=House' --", "minPrice=1 OR 1=1", "free=true' OR 1=1", "bedrooms=1) OR (1=1"]) {
+      const res = await call(`/v1/properties?${q}`);
+      expect(res.status).toBe(200);
+    }
+    expect(((await (await call("/v1/properties?locality=' OR '1'='1")).json()) as any).data.total).toBe(0);
+    expect(row('SELECT COUNT(*) n FROM users').n).toBe(6);
+  });
+  it('INJ-02 [FINDING] legacy admin settings endpoint stores unvalidated values', async () => {
+    await call('/v1/admin/settings/customer_free_unlocks', 'admin', 'PATCH', { value: { nested: 'object' } });
+    const stored = row("SELECT value_json FROM settings WHERE key='customer_free_unlocks'").value_json;
+    const config = await call('/v1/config');
+    console.log('AUDIT INJ-02 stored value', stored, '| /v1/config status', config.status, JSON.stringify(((await config.json()) as any).data?.freeProperties ?? null));
+    expect(stored).toBe('{"nested":"object"}');
+  });
+});

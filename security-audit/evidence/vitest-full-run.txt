@@ -1,0 +1,46 @@
+
+ RUN  v3.2.7 C:/Users/istin/OneDrive/ドキュメント/vilha-cloud/apps/api
+
+ ✓ test/images.test.ts (3 tests) 115ms
+ ✓ test/security.test.ts (5 tests) 93ms
+ ✓ test/workspace.test.ts (6 tests) 547ms
+stdout | test/zz-security-audit.test.ts > Visibility of non-public data > VIS-03 [FINDING] published photos stay publicly downloadable after the listing is archived or returned
+AUDIT VIS-03 archived image status 200 | returned image status 200
+
+ ✓ test/marketplace.test.ts (18 tests) 1628ms
+   ✓ payment webhooks > does not re-grant access when a capture arrives after a full refund  311ms
+stdout | test/zz-security-audit.test.ts > Resource consumption and robustness > RES-01 [FINDING] no per-account limit or rate limit on creating listings and uploading photos
+AUDIT RES-01 one account created 40 drafts and 120 photos in 1147 ms with no throttling
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"3c690fc7-de31-4391-ac18-393099bf9fc1","path":"/v1/owner/properties/c1bc48ea-a526-40f2-b109-c5ace83bb2d9/images/order","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"3490c699-0530-4cfa-bda5-823edba4a71d","path":"/v1/workspace/enquiries/x","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"e49d7b4e-51b4-410a-8fe1-78fdb32285c4","path":"/v1/admin/users/ownerB/role","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"2b1a8284-3655-417e-85a6-0f0c64ebcd39","path":"/v1/admin/plans","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"59f95297-1202-4c0b-9567-6ecb689cb600","path":"/v1/admin/settings/district","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"8cb36ca0-2634-451f-a55e-73c99f073b51","path":"/v1/owner/properties/c1bc48ea-a526-40f2-b109-c5ace83bb2d9/images/order","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stdout | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+AUDIT ERR-01 statuses {"images/order":500,"enquiry status":500,"admin role":500,"admin legacy plans":500,"admin legacy settings":500} | body {"error":{"code":"INTERNAL_ERROR","message":"Something went wrong","requestId":"8cb36ca0-2634-451f-a55e-73c99f073b51"}}
+
+stdout | test/zz-security-audit.test.ts > Resource consumption and robustness > INJ-02 [FINDING] legacy admin settings endpoint stores unvalidated values
+AUDIT INJ-02 stored value {"nested":"object"} | /v1/config status 200 null
+
+ ✓ test/zz-security-audit.test.ts (26 tests | 2 skipped) 3229ms
+   ✓ Resource consumption and robustness > RES-01 [FINDING] no per-account limit or rate limit on creating listings and uploading photos  1178ms
+
+ Test Files  5 passed (5)
+      Tests  56 passed | 2 skipped (58)
+   Start at  12:51:53
+   Duration  43.66s (transform 4.80s, setup 0ms, collect 34.71s, tests 5.61s, environment 21ms, prepare 11.28s)
+

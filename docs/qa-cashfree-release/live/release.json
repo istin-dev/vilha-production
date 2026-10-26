@@ -1,0 +1,16 @@
+{
+  "site": "https://vilha.in",
+  "pages": "284b38cd",
+  "worker": "fd21ff1c-d884-4811-939c-d43675cd68f4",
+  "entry": "/assets/index-DG5-gvsg.js",
+  "paymentProvider": "CASHFREE",
+  "paymentsEnabled": false,
+  "apiTestsPassed": 96,
+  "browserViewports": [
+    375,
+    1440
+  ],
+  "publicRoutesChecked": 8,
+  "dataMigration": false,
+  "cashfreeCheckoutImplemented": false
+}

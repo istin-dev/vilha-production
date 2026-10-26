@@ -1,0 +1,759 @@
+{
+  "checkedAt": "2026-10-17T06:18:45.166Z",
+  "base": "https://vilha.in",
+  "transport": [
+    {
+      "url": "http://vilha.in",
+      "status": 301,
+      "redirect": "https://vilha.in/",
+      "hsts": null
+    },
+    {
+      "url": "http://www.vilha.in",
+      "status": 301,
+      "redirect": "https://www.vilha.in/",
+      "hsts": null
+    },
+    {
+      "url": "https://vilha.in",
+      "status": 200,
+      "redirect": null,
+      "hsts": "max-age=31536000; includeSubDomains"
+    },
+    {
+      "url": "https://www.vilha.in",
+      "status": 200,
+      "redirect": null,
+      "hsts": "max-age=31536000; includeSubDomains"
+    }
+  ],
+  "pages": [
+    {
+      "route": "/",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "Vilha"
+    },
+    {
+      "route": "/plans",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "Vilha"
+    },
+    {
+      "route": "/privacy",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "Privacy policy"
+    },
+    {
+      "route": "/refund",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "Refund &amp; cancellation policy"
+    },
+    {
+      "route": "/delivery",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "Service delivery policy"
+    },
+    {
+      "route": "/contact",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "Contact us"
+    },
+    {
+      "route": "/about",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "About Vilha"
+    },
+    {
+      "route": "/terms",
+      "status": 200,
+      "staticEmailReadable": false,
+      "cloudflareEmailObfuscation": true,
+      "staticHeading": "Terms &amp; conditions"
+    }
+  ],
+  "browser": [
+    {
+      "width": 375,
+      "route": "/",
+      "heading": [
+        "Houses and land, straight from the owner."
+      ],
+      "overflow": false,
+      "emailReadable": false,
+      "mentionsCashfree": false,
+      "disabledPurchaseButtons": [],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "Villupuram district, Tamil Nadu\n\nHouses and land, straight from the owner.\n\nBuy or rent a house, or buy land in Villupuram. Talk to owners directly — no brokers, no brokerage.\n\n1. What are you looking for?\nBuy a house\nRent a house\nBuy land\n2. Where?\n3. Budget up to\nAny budget\n₹5 L\n₹10 L\n₹20 L\n₹30 L\n₹50 L\n₹75 L\n₹1 Cr\n₹2 Cr\n₹5 Cr\nShow houses for sale\nZero brokerage\nTalk to owners directly\nEvery listing reviewed\n\nFRESH ON VILHA\n\nRecently listed\nBrowse all properties\n\nSTART EXPLORING\n\nWhat do you need?\nHouses for sale\nHomes and villas to own\nHouses for rent\nHomes on monthly rent\nLand for sale\nPlots and farm land\n\nHOW VILHA WORKS\n\nThree steps to your next move\n01\nSearch and shortlist\n\nChoose house or land, pick an area and budget, and save the places you like.\n\n02\nSee full details\n\n5 selected properties are free to view with an account. A plan opens every property’s photos, description and owner contact.\n\n03\nTalk to the owner\n\nCall, WhatsApp or send an enquiry. Visit the property and check documents before you pay.\n\nFOR PROPERTY OWNERS\n\nSell or rent without a broker.\n\nList your houses and land for free. Add photos, set your price and get enquiries straight from serious buyers and tenants.\n\nList your property free\nTalk to us\n\nWHY PEOPLE CHOOSE VILHA\n\nLocal, direct and transparent.\nOwner-direct\n\nSpeak to the person who owns the property, not a middleman.\n\nReviewed before publishing\n\nOur team reviews every listing and removes misleading content.\n\nFree to start\n\nSee 5 selected properties free, and list your own property free.\n\nFrequently asked questions\nIs Vilha a broker?\n+\nWhich properties are free to view?\n+\nHow are listings checked?\n+\nHow much does it cost to list a property?\n+"
+    },
+    {
+      "width": 375,
+      "route": "/about",
+      "heading": [
+        "About Vilha"
+      ],
+      "overflow": false,
+      "emailReadable": true,
+      "mentionsCashfree": false,
+      "disabledPurchaseButtons": [],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "OUR SERVICE\n\nAbout Vilha\n\nAn online property advertising and information service in Villupuram district, Tamil Nadu.\n\nLast updated 17 October 2026.\n\nAbout Vilha\nPrivacy policy\nTerms & conditions\nRefund & cancellation policy\nService delivery policy\n1. What we do\n\nVilha helps adults browse owner-submitted houses for sale or rent and land for sale, save properties and contact advertisers directly. We review listing content before publication. This review does not establish ownership, legal title, approvals, physical condition or availability.\n\n2. Our digital services\n\nA free account can view selected properties in full. Customer plans provide time-limited access to property descriptions, photos and advertiser contact details, as shown on the Plans page. Owner listing allowances, when offered, add capacity to advertise properties subject to review. Current prices, duration and limits are shown before purchase.\n\n3. What a payment is for\n\nCheckout payments are solely for Vilha’s digital advertising or information service. Property prices and rental deposits displayed in listings are advertiser quotations, not amounts payable to Vilha. We do not collect property sale consideration, rent, booking advances, security deposits or investment funds, or provide escrow, loans or investment returns.\n\n4. Support\n\nReach us at vilha.in.official@gmail.com or +91 99941 15566, Monday to Saturday, 9:00 AM to 6:00 PM IST. Include your registered email and relevant listing or order reference for complaints. Never send passwords, OTPs or UPI PINs.\n\nSupport: vilha.in.official@gmail.com. Contact us or view plan prices."
+    },
+    {
+      "width": 375,
+      "route": "/contact",
+      "heading": [
+        "How can we help?"
+      ],
+      "overflow": false,
+      "emailReadable": true,
+      "mentionsCashfree": false,
+      "disabledPurchaseButtons": [],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "HELP & SUPPORT\n\nHow can we help?\n\nQuestions about a listing, your account or a payment? Chat with us on WhatsApp for the quickest reply, or send us a message.\n\nChat on WhatsApp\n\nOpens WhatsApp with +91 99941 15566. Monday – Saturday, 9:00 AM – 6:00 PM IST.\n\nEmail\n\nvilha.in.official@gmail.com\n\nPhone\n\n+91 99941 15566\n\nHours\n\nMonday – Saturday, 9:00 AM – 6:00 PM IST\n\nService area\n\nVillupuram district, Tamil Nadu\n\nFor complaints, include your account email and any order or listing reference. We aim to acknowledge requests within two business days and respond within seven business days, or explain any additional time needed.\n\nRefund & cancellation\nService delivery\nPrivacy\nNever share OTPs, UPI PINs or card details with anyone claiming to be from Vilha. To report a suspicious listing, choose “Report a suspicious listing” in the form.\nSend us a message\nYour name *\nEmail *\nPhone (optional)\nTopic\nGeneral question\nHelp with a listing\nAccount or sign-in\nPayment or refund\nReport a suspicious listing\nMessage *\n\nWe use your details to respond, resolve your request and maintain support records. See our privacy policy. Prefer WhatsApp? Chat with us.\n\nSend message"
+    },
+    {
+      "width": 375,
+      "route": "/privacy",
+      "heading": [
+        "Privacy policy"
+      ],
+      "overflow": false,
+      "emailReadable": true,
+      "mentionsCashfree": true,
+      "disabledPurchaseButtons": [],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "POLICIES & SUPPORT\n\nPrivacy policy\n\nWhat we collect, why we use it and how to contact us about your data.\n\nLast updated 17 October 2026.\n\nAbout Vilha\nPrivacy policy\nTerms & conditions\nRefund & cancellation policy\nService delivery policy\n1. Scope and contact\n\nThis policy covers Vilha at https://vilha.in and its marketplace API. For privacy questions, account closure or a grievance, contact vilha.in.official@gmail.com or +91 99941 15566.\n\n2. Information you provide\n\nWe process account identifiers, name, email, optional phone number, role, saved properties, enquiries, listing details, private property address, uploaded photos and contact messages. Payment records include order/payment references, amount, status and plan entitlements. Firebase Authentication handles sign-in; Vilha does not store your account password.\n\n3. Device information and browser storage\n\nHosting and security services process request information such as IP address, browser information, timestamps and errors. We use browser storage for sign-in, shortlists, comparison choices and listing drafts. Drafts may include a private property address; avoid saving them on shared devices. Cloudflare Web Analytics may collect performance and usage measurements. Turnstile checks may process request and device information where enabled. Blocking browser storage can affect these features.\n\n4. Purposes\n\nWe use information to provide and secure accounts, publish and moderate listings, connect advertisers with customers, deliver purchased services, answer support requests, investigate misuse, reconcile payments and refunds, maintain records and comply with legal obligations. We do not sell personal data.\n\n5. Public listings and contacts\n\nApproved listing details, locality, features and photos may be visible to visitors or members according to their access. Advertiser contact details are shared with signed-in members entitled to view the property in full, including selected free properties. Private address fields and unpublished photos are restricted to the advertiser and authorised administrators. Do not put personal documents or sensitive information in public descriptions or photos. Recipients must use contact details only for legitimate property enquiries.\n\n6. Providers and disclosures\n\nCloudflare provides hosting, database, storage, analytics and security; Google Firebase provides authentication. A checkout’s identified payment provider processes payment details under its own policy and shares transaction references and status with us. Historical records may include Razorpay payments. Cashfree onboarding is in progress; Cashfree checkout is not currently available. We may disclose relevant information as required by law or to investigate fraud and protect users. Providers may process information outside your state or country under their service arrangements.\n\n7. Retention and security\n\nWe retain information while needed to operate accounts, fulfil services, resolve disputes, prevent abuse and meet record-keeping duties. Restricted records and backups may remain after account closure for these purposes. We use encrypted connections and access controls; no online service guarantees complete security. We do not ask for or store full card numbers, CVVs, UPI PINs or banking passwords.\n\n8. Requests and grievances\n\nEmail vilha.in.official@gmail.com from your registered address to request access, correction, deletion, account closure or withdrawal of consent where applicable. We may verify your request without asking for passwords or payment credentials. Some features cannot operate without the relevant information. You can raise grievances through the Contact page. We aim to acknowledge requests within two business days and respond within seven business days, or explain any additional time needed.\n\n9. Age and updates\n\nVilha is intended for adults aged 18 or older. Contact us if a child has provided personal information. Updates to this policy will show a revised date on this page.\n\nSupport: vilha.in.official@gmail.com. Contact us or view plan prices."
+    },
+    {
+      "width": 375,
+      "route": "/terms",
+      "heading": [
+        "Terms & conditions"
+      ],
+      "overflow": false,
+      "emailReadable": true,
+      "mentionsCashfree": false,
+      "disabledPurchaseButtons": [],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "POLICIES & SUPPORT\n\nTerms & conditions\n\nConditions for using Vilha accounts, listings and digital plans.\n\nLast updated 17 October 2026.\n\nAbout Vilha\nPrivacy policy\nTerms & conditions\nRefund & cancellation policy\nService delivery policy\n1. Agreement and eligibility\n\nThese terms cover https://vilha.in and related services. By creating an account, submitting a listing or purchasing a plan, you agree to these terms and applicable policies. You must be at least 18, provide accurate information and keep your account secure.\n\n2. Our role\n\nVilha provides digital property advertising and information access. We connect advertisers with prospective buyers or tenants and are not a party to their property agreement. We are not a title investigator, legal adviser or lender and do not charge brokerage on a property sale or rental. Content review is not verification of ownership, title, approvals, condition or transaction safety.\n\n3. Acceptable use\n\nUse contact details only for legitimate property enquiries. Do not impersonate others, post unlawful or misleading content, harass users, scrape or resell information, share paid access, or upload material without permission. We may restrict abusive accounts and remove unsafe content. Contact support to dispute a restriction.\n\n4. Advertiser responsibilities\n\nAdvertise only properties you own or are authorised to advertise. Provide accurate prices, photos, locations, availability and material details; update or remove unavailable listings. You permit Vilha to store, review and display your submitted content to operate the service. Paid capacity does not bypass review or guarantee publication, enquiries, a sale or a tenant.\n\n5. Customer responsibilities\n\nIndependently inspect properties and verify the advertiser, title, permissions, measurements, taxes and agreements. Obtain professional advice before paying or signing. Listing prices, rent and deposits are advertiser quotations, separate from Vilha fees. Never pay a deposit solely because a listing appears on Vilha.\n\n6. Plans, prices and payments\n\nPrices are in Indian rupees (INR). Each plan shows its access or listing allowance and validity. Review the final total, including any applicable taxes, before authorising payment; do not proceed if it differs from the offer. Plans are personal, non-transferable and do not renew automatically. Online purchases are currently unavailable while payment-provider onboarding and integration are completed. We do not collect property purchase payments, rent, booking advances, security deposits or investment funds through checkout.\n\n7. Delivery and validity\n\nWhen checkout is available, payment must be confirmed by the provider to our servers before activation. Digital services are delivered to the purchasing account; no physical goods are shipped. Access lasts for the purchased period. Owner allowances, when offered, follow their displayed validity and remain subject to listing review. See the Service delivery policy.\n\n8. Cancellation and service issues\n\nYou may cancel before authorising payment. The Refund & cancellation policy covers completed purchases, unused plans, duplicate charges and non-delivery. A plan does not guarantee that a particular property remains available or an advertiser responds. Contact support for failed access, inaccurate listings or disputed restrictions. Nothing in these terms excludes rights or remedies under applicable law.\n\n9. Changes and disputes\n\nWe may maintain or update the service and remove unsafe content. Material failure to deliver a purchased service can be raised under the refund policy. Updated terms apply prospectively; purchase terms and mandatory consumer rights continue to govern existing purchases. Indian law applies, with access to competent courts and consumer forums under applicable law.\n\n10. Support and complaints\n\nContact vilha.in.official@gmail.com or +91 99941 15566, Monday to Saturday, 9:00 AM to 6:00 PM IST. Include your registered email and relevant order or listing reference. We aim to acknowledge complaints within two business days and respond within seven business days, or explain next steps and any additional time needed.\n\nSupport: vilha.in.official@gmail.com. Contact us or view plan prices."
+    },
+    {
+      "width": 375,
+      "route": "/refund",
+      "heading": [
+        "Refund & cancellation policy"
+      ],
+      "overflow": false,
+      "emailReadable": true,
+      "mentionsCashfree": false,
+      "disabledPurchaseButtons": [],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "POLICIES & SUPPORT\n\nRefund & cancellation policy\n\nHow to cancel a purchase or request a refund for Vilha’s digital services.\n\nLast updated 17 October 2026.\n\nAbout Vilha\nPrivacy policy\nTerms & conditions\nRefund & cancellation policy\nService delivery policy\n1. Scope\n\nThis policy covers Vilha digital access plans and owner allowances, when offered. It does not cover payments made directly to property advertisers or third parties. Online purchases are currently unavailable while payment-provider onboarding and integration are completed. Support remains available for historical payment issues.\n\n2. Cancellation\n\nYou may leave checkout before authorising payment without buying a plan. For a captured payment, follow the refund process below. Plans do not renew automatically, so there is no recurring payment mandate to cancel. Account closure or listing removal does not itself initiate a refund.\n\n3. Unused purchases\n\nRequest cancellation within seven calendar days of purchase if you have not used the paid access or any purchased listing allowance. We check entitlement and usage records. After use, change-of-mind purchases are normally non-refundable; duplicate charges, non-delivery, material service failures and statutory rights are considered separately.\n\n4. Duplicate charges and non-delivery\n\nYou may request a refund for a duplicate captured payment for the same purchase, payment captured without activation within 24 hours, or a material difference from the purchased offer. Contact us promptly, preferably within seven calendar days, so we can investigate and restore the service or refund the affected charge as appropriate. This requested reporting period does not limit statutory rights. Report an unusable allowance caused by a service failure even if other listings have been used.\n\n5. Request process\n\nEmail vilha.in.official@gmail.com with your registered email, plan name, payment date, amount, order/payment reference and reason. You may also use the Contact page or call +91 99941 15566. Never send full card numbers, CVVs, OTPs, UPI PINs or banking passwords. We verify payment records; a screenshot alone does not establish receipt.\n\n6. Review and credit timelines\n\nWe aim to acknowledge requests within two business days and communicate a decision within seven business days after receiving the information needed to investigate. If more time is needed, we will explain why. Approved refunds are initiated within five business days of approval to the original payment method. Banks and providers generally take a further five to ten business days to reflect credit; actual processing can vary. Contact us for a status check if that period has passed.\n\n7. Amount and access\n\nFor an approved duplicate charge or fully undelivered plan, we refund the affected amount paid to Vilha, including taxes collected on that charge, without a Vilha cancellation fee. Any proposed partial refund will be explained. Entitlements for a refunded purchase may be withdrawn. We never ask you to pay a separate fee to receive a refund.\n\n8. Pending or failed payments\n\nA debit without a captured payment may be reversed by your bank or provider under its processing timelines. Avoid repeating a pending payment until its status is checked. Send the reference so we can help reconcile it; we cannot refund funds not received. Rights under applicable law remain unaffected.\n\nSupport: vilha.in.official@gmail.com. Contact us or view plan prices."
+    },
+    {
+      "width": 375,
+      "route": "/delivery",
+      "heading": [
+        "Service delivery policy"
+      ],
+      "overflow": false,
+      "emailReadable": true,
+      "mentionsCashfree": false,
+      "disabledPurchaseButtons": [],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "POLICIES & SUPPORT\n\nService delivery policy\n\nDigital activation, listing allowances and support. No physical shipping is involved.\n\nLast updated 17 October 2026.\n\nAbout Vilha\nPrivacy policy\nTerms & conditions\nRefund & cancellation policy\nService delivery policy\n1. Digital services only\n\nVilha supplies access to online property information and, when offered, capacity to advertise properties. We do not ship physical products or deliver possession of a property. Property prices and rent shown on listings are separate from Vilha plan prices.\n\n2. Current availability\n\nBrowsing, free-account features and listing submission are available subject to published limits. Paid purchases are currently unavailable while payment-provider onboarding and integration are completed. A displayed paid plan describes the service; it does not confirm that checkout is active.\n\n3. Activation\n\nWhen payments become available, services are credited to the purchasing account after successful provider confirmation to our servers, normally within a few minutes. Browser success messages or screenshots alone do not activate plans. If access has not appeared within 24 hours after a captured payment, contact support; we will investigate under the refund policy.\n\n4. Validity and review\n\nCustomer plans provide the access and period shown on the Plans page. Your dashboard shows active entitlements and expiry. Owner allowances add the capacity described in the offer. Listings still require review and may be returned for corrections. Buying capacity does not guarantee approval, enquiries, a sale, a rental or an investment outcome.\n\n5. Delivery problems\n\nSign in to the purchasing account and refresh your dashboard. If the issue continues, email vilha.in.official@gmail.com or call +91 99941 15566, Monday to Saturday, 9:00 AM to 6:00 PM IST, with your registered email and order reference. See the Refund & cancellation policy for non-delivery or cancellation.\n\nSupport: vilha.in.official@gmail.com. Contact us or view plan prices."
+    },
+    {
+      "width": 375,
+      "route": "/plans",
+      "heading": [
+        "See every property in full."
+      ],
+      "overflow": false,
+      "emailReadable": false,
+      "mentionsCashfree": false,
+      "disabledPurchaseButtons": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "footerLinks": [
+        {
+          "label": "VILHARENT · BUY · SELL",
+          "href": "/"
+        },
+        {
+          "label": "Houses for sale",
+          "href": "/properties?purpose=SALE&type=House"
+        },
+        {
+          "label": "Houses for rent",
+          "href": "/properties?purpose=RENT&type=House"
+        },
+        {
+          "label": "Land for sale",
+          "href": "/properties?purpose=SALE&type=Plot"
+        },
+        {
+          "label": "Free to view",
+          "href": "/properties?free=true"
+        },
+        {
+          "label": "List your property",
+          "href": "/list-property"
+        },
+        {
+          "label": "Manage listings",
+          "href": "/dashboard?tab=listings"
+        },
+        {
+          "label": "Access plans",
+          "href": "/plans"
+        },
+        {
+          "label": "Help & support",
+          "href": "/contact"
+        },
+        {
+          "label": "About Vilha",
+          "href": "/about"
+        },
+        {
+          "label": "Contact us",
+          "href": "/contact"
+        },
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Terms of use",
+          "href": "/terms"
+        },
+        {
+          "label": "Refund & cancellation",
+          "href": "/refund"
+        },
+        {
+          "label": "Service delivery",
+          "href": "/delivery"
+        }
+      ],
+      "text": "PLANS\n\nSee every property in full.\n\nA free account shows the full details of 5 selected properties. A plan opens every property — photos, description and owner contact — for a fixed period, with no auto-renewal.\n\nPaid purchases are currently unavailable while payment-provider onboarding and integration are completed. You can browse plan prices and use the free features. No payment is being collected.\nPlans for buyers and tenants\nFree Explorer\n\nFree\n\nIncluded with every account\n\nFull details of 5 free-to-view properties\nSave properties to your shortlist\nList your own property free\nCreate free account\nSilver\n\n₹99\n\n7 days · about ₹14/day\n\nUnlimited property details and owner contact for 7 days.\n\nFull details of every property\nAll photos and full descriptions\nOwner phone and WhatsApp\nValid for 7 days, no auto-renew\nPurchases currently unavailable\nMost popular\nGold\n\n₹199\n\n30 days · about ₹7/day\n\nUnlimited property details and owner contact for 30 days.\n\nFull details of every property\nAll photos and full descriptions\nOwner phone and WhatsApp\nValid for 30 days, no auto-renew\nPurchases currently unavailable\nPlatinum\n\n₹499\n\n90 days · about ₹6/day\n\nUnlimited property details and owner contact for 90 days.\n\nFull details of every property\nAll photos and full descriptions\nOwner phone and WhatsApp\nValid for 90 days, no auto-renew\nPurchases currently unavailable\nDiamond\n\n₹999\n\n365 days · about ₹3/day\n\nUnlimited property details and owner contact for 365 days.\n\nFull details of every property\nAll photos and full descriptions\nOwner phone and WhatsApp\nValid for 365 days, no auto-renew\nPurchases currently unavailable\nPayment availability\n\nCheckout is currently unavailable. When enabled, the payment provider will be identified before you authorise payment.\n\nNo auto-renewal\n\nPlans simply expire at the end of the period. You are never charged again automatically.\n\nVerified activation\n\nDigital plans activate after successful server confirmation. No physical shipping is involved.\n\nPrices are in Indian rupees (INR). Plans pay for digital information access or listing capacity only; property prices, rent and deposits are not collected by Vilha. See our refund policy and terms and service delivery policy."
+    },
+    {
+      "width": 375,
+      "exceptions": [],
+      "insecureRequests": []
+    }
+  ],
+  "config": {
+    "data": {
+      "district": "Villupuram",
+      "freeProperties": 5,
+      "ownerListingLimitEnabled": false,
+      "ownerFreeQuota": 5,
+      "maxPropertyImages": 10,
+      "maxUploadBytes": 1400000,
+      "publicCoverPhoto": true,
+      "turnstileRequired": false,
+      "paymentsEnabled": false
+    }
+  },
+  "plans": {
+    "data": [
+      {
+        "id": "free-explorer",
+        "name": "Free Explorer",
+        "description": "Signed-in members can view full details and owner contact for the free-to-view properties.",
+        "priceMinor": 0,
+        "durationDays": 36500,
+        "accessMode": "LIMITED_PROPERTIES",
+        "audience": "CUSTOMER",
+        "listingAllowance": null
+      },
+      {
+        "id": "silver",
+        "name": "Silver",
+        "description": "Unlimited property details and owner contact for 7 days.",
+        "priceMinor": 9900,
+        "durationDays": 7,
+        "accessMode": "UNLIMITED_PROPERTIES",
+        "audience": "CUSTOMER",
+        "listingAllowance": null
+      },
+      {
+        "id": "gold",
+        "name": "Gold",
+        "description": "Unlimited property details and owner contact for 30 days.",
+        "priceMinor": 19900,
+        "durationDays": 30,
+        "accessMode": "UNLIMITED_PROPERTIES",
+        "audience": "CUSTOMER",
+        "listingAllowance": null
+      },
+      {
+        "id": "platinum",
+        "name": "Platinum",
+        "description": "Unlimited property details and owner contact for 90 days.",
+        "priceMinor": 49900,
+        "durationDays": 90,
+        "accessMode": "UNLIMITED_PROPERTIES",
+        "audience": "CUSTOMER",
+        "listingAllowance": null
+      },
+      {
+        "id": "diamond",
+        "name": "Diamond",
+        "description": "Unlimited property details and owner contact for 365 days.",
+        "priceMinor": 99900,
+        "durationDays": 365,
+        "accessMode": "UNLIMITED_PROPERTIES",
+        "audience": "CUSTOMER",
+        "listingAllowance": null
+      }
+    ]
+  }
+}

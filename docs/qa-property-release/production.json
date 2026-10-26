@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-10-18T05:45:54.408Z",
+  "base": "https://vilha.in",
+  "api": "https://vilha-api-production.vilha-in-official.workers.dev",
+  "checks": [
+    "PASS catalogue, final prices, credit amounts, validity, property credit model and disabled checkout",
+    "PASS anonymous property browsing, contact/address privacy and protected photo URL",
+    "PASS FREE property flags, zero costs and access",
+    "PASS member access requires authentication",
+    "PASS 375px live plans, disabled payment controls, no overflow or browser exceptions",
+    "PASS 1440px live plans, disabled payment controls, no overflow or browser exceptions"
+  ]
+}

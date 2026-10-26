@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-10-18T06:53:52.317Z",
+  "checks": [
+    "Paid descriptions withheld by live list/detail API; contacts private and covers visible",
+    "375px top shortcut visible without swiping; guests reach sign-in",
+    "375px locked prompt, hidden contacts and unlock-option focus; no overflow or browser exceptions",
+    "1440px top shortcut visible without swiping; guests reach sign-in",
+    "1440px locked prompt, hidden contacts and unlock-option focus; no overflow or browser exceptions"
+  ],
+  "entry": "/assets/index-CeWX9ATr.js"
+}

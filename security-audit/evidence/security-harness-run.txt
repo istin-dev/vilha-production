@@ -1,0 +1,65 @@
+
+ RUN  v3.2.7 C:/Users/istin/OneDrive/ドキュメント/vilha-cloud/apps/api
+
+ ✓ test/zz-security-audit.test.ts > BFLA — function-level authorization > AUTHZ-01 customers and owners get 403 on every admin route 241ms
+ ✓ test/zz-security-audit.test.ts > BFLA — function-level authorization > AUTHZ-02 customers get 403 on owner routes 60ms
+ ✓ test/zz-security-audit.test.ts > BFLA — function-level authorization > AUTHZ-03 blocked accounts are rejected everywhere (D1 status check) 45ms
+ ✓ test/zz-security-audit.test.ts > BOLA / IDOR — object-level authorization between two owners > AUTHZ-04 owner B cannot read, edit, archive, reorder or change photos of owner A’s listing 129ms
+ ✓ test/zz-security-audit.test.ts > BOLA / IDOR — object-level authorization between two owners > AUTHZ-05 owner B cannot delete owner A’s photo by pairing it with B’s own listing id 60ms
+ ✓ test/zz-security-audit.test.ts > BOLA / IDOR — object-level authorization between two owners > AUTHZ-06 enquiries: only the receiving owner can change status; others see only their own 67ms
+ ✓ test/zz-security-audit.test.ts > BOLA / IDOR — object-level authorization between two owners > AUTHZ-07 payment status of another user’s order is not disclosed 31ms
+ ✓ test/zz-security-audit.test.ts > Mass assignment, privilege escalation and approval bypass > AUTHZ-08 client-supplied state/owner/premium/free fields are ignored on create and update 53ms
+ ✓ test/zz-security-audit.test.ts > Mass assignment, privilege escalation and approval bypass > AUTHZ-09 owners cannot self-approve; submit only reaches PENDING_REVIEW 65ms
+ ✓ test/zz-security-audit.test.ts > Mass assignment, privilege escalation and approval bypass > AUTHZ-10 users cannot make themselves ADMIN through any reachable route 42ms
+ ✓ test/zz-security-audit.test.ts > Mass assignment, privilege escalation and approval bypass > AUTHZ-11 admins cannot block, demote or restrict another admin or themselves 27ms
+ ✓ test/zz-security-audit.test.ts > Mass assignment, privilege escalation and approval bypass > AUTHZ-12 listing-restricted members cannot create, edit or upload 48ms
+ ✓ test/zz-security-audit.test.ts > Mass assignment, privilege escalation and approval bypass > AUTHZ-13 premium cannot be obtained without a signed webhook (browser verify does not grant) 207ms
+ ✓ test/zz-security-audit.test.ts > Visibility of non-public data > VIS-01 drafts, pending, rejected and archived listings are not public by slug, search or favourites 148ms
+ ✓ test/zz-security-audit.test.ts > Visibility of non-public data > VIS-02 staged (unapproved) photos are never served publicly 46ms
+stdout | test/zz-security-audit.test.ts > Visibility of non-public data > VIS-03 [FINDING] published photos stay publicly downloadable after the listing is archived or returned
+AUDIT VIS-03 archived image status 200 | returned image status 200
+
+ ✓ test/zz-security-audit.test.ts > Visibility of non-public data > VIS-03 [FINDING] published photos stay publicly downloadable after the listing is archived or returned 71ms
+ ✓ test/zz-security-audit.test.ts > Visibility of non-public data > VIS-04 deleted listings and their photos are gone 102ms
+ ✓ test/zz-security-audit.test.ts > Visibility of non-public data > VIS-05 locked detail responses never include phone, description or private address 129ms
+ ✓ test/zz-security-audit.test.ts > Uploads > UPL-01 rejects SVG, HTML, GIF and spoofed content types; accepts real images only 42ms
+ ✓ test/zz-security-audit.test.ts > Uploads > UPL-02 a JPEG header followed by HTML is stored but always served as image/* with nosniff 26ms
+ ↓ test/zz-security-audit.test.ts > Uploads > UPL-03 NOT TESTED: concurrent-upload race needs real D1 (the in-memory stand-in serialises transactions)
+stdout | test/zz-security-audit.test.ts > Resource consumption and robustness > RES-01 [FINDING] no per-account limit or rate limit on creating listings and uploading photos
+AUDIT RES-01 one account created 40 drafts and 120 photos in 1045 ms with no throttling
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"205f5360-a3be-4300-a637-45b22932d60a","path":"/v1/owner/properties/2af915bf-338d-439c-b77d-0c2b6baddafa/images/order","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"ecc72e7f-6866-433e-8e10-c1a23f2d7b69","path":"/v1/workspace/enquiries/x","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"3b602259-8569-47b0-9293-ebc3be382fda","path":"/v1/admin/users/ownerB/role","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"2919ac1e-e751-4eea-9448-63b18151c1b4","path":"/v1/admin/plans","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"63aa646a-584f-47c1-9293-a27da1972f6c","path":"/v1/admin/settings/district","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stderr | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+{"level":"error","requestId":"3a3beec7-2fde-4708-8b44-04f4126eb5b0","path":"/v1/owner/properties/2af915bf-338d-439c-b77d-0c2b6baddafa/images/order","message":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+stdout | test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500)
+AUDIT ERR-01 statuses {"images/order":500,"enquiry status":500,"admin role":500,"admin legacy plans":500,"admin legacy settings":500} | body {"error":{"code":"INTERNAL_ERROR","message":"Something went wrong","requestId":"3a3beec7-2fde-4708-8b44-04f4126eb5b0"}}
+
+ ✓ test/zz-security-audit.test.ts > Resource consumption and robustness > RES-01 [FINDING] no per-account limit or rate limit on creating listings and uploading photos 1085ms
+ ↓ test/zz-security-audit.test.ts > Resource consumption and robustness > RES-02 NOT TESTED: concurrent quota race needs real D1 (the in-memory stand-in serialises transactions)
+ ✓ test/zz-security-audit.test.ts > Resource consumption and robustness > ERR-01 [FINDING] malformed JSON bodies on some authenticated routes raise unhandled errors (500) 89ms
+stdout | test/zz-security-audit.test.ts > Resource consumption and robustness > INJ-02 [FINDING] legacy admin settings endpoint stores unvalidated values
+AUDIT INJ-02 stored value {"nested":"object"} | /v1/config status 200 null
+
+ ✓ test/zz-security-audit.test.ts > Resource consumption and robustness > INJ-01 SQL metacharacters in every search filter are treated as data 190ms
+ ✓ test/zz-security-audit.test.ts > Resource consumption and robustness > INJ-02 [FINDING] legacy admin settings endpoint stores unvalidated values 40ms
+
+ Test Files  1 passed (1)
+      Tests  24 passed | 2 skipped (26)
+   Start at  12:52:59
+   Duration  32.66s (transform 1.41s, setup 0ms, collect 4.38s, tests 3.06s, environment 1ms, prepare 1.39s)
+

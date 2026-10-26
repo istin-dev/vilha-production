@@ -1,0 +1,97 @@
+import type { LandDetails } from './lib/land';
+export type Role = 'CUSTOMER' | 'OWNER' | 'ADMIN';
+/** Only houses and land are offered. Older records may still carry other values. */
+export type PropertyType = 'House' | 'Plot' | (string & {});
+export type ListingState = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
+
+export type Property = LandDetails & {
+  id: string;
+  title: string;
+  slug: string;
+  locality: string;
+  district: string;
+  purpose: 'SALE' | 'RENT';
+  propertyType: PropertyType;
+  priceMinor: number;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  areaSqft: number;
+  description: string;
+  descriptionLocked?: boolean;
+  furnishing?: string | null;
+  /** House only: NORTH | SOUTH | EAST | WEST, or null when not specified. */
+  facing?: string | null;
+  /** House only: subset of FRONT, BACK, LEFT, RIGHT. */
+  openSides?: string[];
+  openSidesCount?: number;
+  /** Houses for rent only (null when not specified). availableFrom is YYYY-MM-DD. */
+  availableFrom?: string | null;
+  depositMinor?: number | null;
+  tenantPreference?: string | null;
+  petsAllowed?: boolean | null;
+  /** Houses only. */
+  propertyAge?: string | null;
+  floorNumber?: number | null;
+  parking?: string | null;
+  amenities?: string[];
+  /** Houses and land: place → distance in km. */
+  nearby?: Record<string, number>;
+  imageUrls: string[];
+  photos?: { id: string; category: string; locked: boolean; url: string | null }[];
+  lockedPhotoCount?: number;
+  unlocked?: boolean;
+  previouslyUnlocked?: boolean;
+  adminLocked?:boolean;
+  creditCost?: number;
+  createdAt: string;
+  locked?: boolean;
+  /** Part of the free-to-view set (the same for every account). */
+  isFree?: boolean;
+  isFavourite?: boolean;
+  isOwner?: boolean;
+  ownerName?: string;
+  ownerPhone?: string;
+};
+
+export type SearchResult = { items: Property[]; total: number; page: number; limit: number; district: string };
+
+export type UserProfile = { uid: string; name: string; email: string; role: Role; phone?: string; listingRestricted?: boolean };
+
+export type SiteConfig = {
+  district: string;
+  freeProperties: number;
+  ownerListingLimitEnabled: boolean;
+  ownerFreeQuota: number;
+  maxPropertyImages: number;
+  maxUploadBytes: number;
+  publicCoverPhoto: boolean;
+  initialPropertyCredits?:number;
+  freePropertyCount?:number;
+  creditModel?:'PROPERTY_CREDITS';
+  turnstileRequired: boolean;
+  paymentsEnabled: boolean;
+  paymentProvider?:'RAZORPAY'|'CASHFREE';
+};
+
+export type Plan = {
+  id: string;
+  name: string;
+  description: string;
+  priceMinor: number;
+  durationDays: number;
+  accessMode: 'LIMITED_PROPERTIES' | 'UNLIMITED_PROPERTIES' | 'LISTING_ALLOWANCE' | 'PROPERTY_CREDITS';
+  creditLimit?: number | null;
+  audience: 'CUSTOMER' | 'OWNER';
+  listingAllowance: number | null;
+};
+
+export type ActivePlan = { id: string; name: string; startsAt: string; expiresAt: string };
+export type AccessSummary = { creditModel:'PROPERTY_CREDITS';availableCredits:number;initialCredits:number;paidCredits:number;unlockedProperties:number;
+ packages:{id:string;name:string;total:number;remaining:number;expiresAt:string|null}[];
+};
+
+export type PlanPurchase = {
+  id: string; planId: string; planName: string; audience: 'CUSTOMER' | 'OWNER'; status: 'ACTIVE' | 'EXPIRED' | 'REFUNDED';
+  startsAt: string; expiresAt: string; durationDays: number; creditLimit?: number | null; amountMinor: number | null; paymentId: string | null; orderId: string | null;
+  paymentStatus: string | null; paidAt: string | null; listingAllowance: { total: number; used: number } | null;
+};

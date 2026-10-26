@@ -1,0 +1,3 @@
+http://127.0.0.1:5174
+PASS 375px homepage, identity/support policies, Cashfree disclosures, accurate credit/refund rules, five disabled paid packs, footer links, layout and no checkout calls
+PASS 1440px homepage, identity/support policies, Cashfree disclosures, accurate credit/refund rules, five disabled paid packs, footer links, layout and no checkout calls

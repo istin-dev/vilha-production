@@ -1,0 +1,2 @@
+PASS 375px house sale/rent categories, dynamic land form, exact units, uploads, cover changes, review and search
+PASS 1440px house sale/rent categories, dynamic land form, exact units, uploads, cover changes, review and search

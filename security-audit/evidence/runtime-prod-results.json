@@ -1,0 +1,1110 @@
+{
+  "ranAt": "2026-10-15T07:14:11.928Z",
+  "summary": {
+    "pass": 93,
+    "fail": 1,
+    "total": 94
+  },
+  "results": [
+    {
+      "id": "HDR-01",
+      "method": "GET",
+      "url": "https://vilha.in/",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "hsts": "max-age=31536000; includeSubDomains",
+        "csp": "present",
+        "xfo": "DENY",
+        "nosniff": "nosniff",
+        "referrer": "strict-origin-when-cross-origin",
+        "acao": "*",
+        "server": "cloudflare",
+        "poweredBy": null
+      }
+    },
+    {
+      "id": "HDR-02",
+      "method": "GET",
+      "url": "https://vilha.pages.dev/",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "hsts": "max-age=31536000; includeSubDomains",
+        "csp": "present",
+        "xfo": "DENY",
+        "nosniff": "nosniff",
+        "referrer": "strict-origin-when-cross-origin",
+        "acao": "*",
+        "server": "cloudflare",
+        "poweredBy": null
+      }
+    },
+    {
+      "id": "HDR-03",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/health",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "hsts": "max-age=15552000; includeSubDomains",
+        "csp": "present",
+        "xfo": "SAMEORIGIN",
+        "nosniff": "nosniff",
+        "referrer": "no-referrer",
+        "acao": null,
+        "server": "cloudflare",
+        "poweredBy": null,
+        "body": {
+          "status": "ok",
+          "environment": "production",
+          "time": "2026-10-15T07:13:10.563Z",
+          "requestId": "0851cd8e-aa09-4504-a9ee-bf52fbe2e53d"
+        }
+      }
+    },
+    {
+      "id": "HDR-04",
+      "method": "GET",
+      "url": "http://vilha.in/",
+      "status": 301,
+      "pass": true,
+      "detail": {
+        "location": "https://vilha.in/"
+      }
+    },
+    {
+      "id": "HDR-05",
+      "method": "GET",
+      "url": "http://www.vilha.in/",
+      "status": 301,
+      "pass": true,
+      "detail": {
+        "location": "https://www.vilha.in/"
+      }
+    },
+    {
+      "id": "HDR-06",
+      "method": "GET",
+      "url": "https://vilha.in/assets/does-not-exist.js",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "acao": "*",
+        "note": "Pages wildcard CORS check on static path"
+      }
+    },
+    {
+      "id": "EXP-/.env",
+      "method": "GET",
+      "url": "https://vilha.in/.env",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "looksLikeIndexHtml": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "EXP-/.env.production",
+      "method": "GET",
+      "url": "https://vilha.in/.env.production",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "looksLikeIndexHtml": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "EXP-/.git/config",
+      "method": "GET",
+      "url": "https://vilha.in/.git/config",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "looksLikeIndexHtml": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "EXP-/wrangler.toml",
+      "method": "GET",
+      "url": "https://vilha.in/wrangler.toml",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "looksLikeIndexHtml": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "EXP-/package.json",
+      "method": "GET",
+      "url": "https://vilha.in/package.json",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "looksLikeIndexHtml": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "EXP-/apps/api/.dev.vars",
+      "method": "GET",
+      "url": "https://vilha.in/apps/api/.dev.vars",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "looksLikeIndexHtml": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "EXP-/firebase-debug.log",
+      "method": "GET",
+      "url": "https://vilha.in/firebase-debug.log",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "looksLikeIndexHtml": true,
+        "leaks": false
+      }
+    },
+    {
+      "id": "EXP-sourcemap",
+      "method": "GET",
+      "url": "https://vilha.in/assets/index-DMmpE38K.js.map",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "text/html; charset=utf-8",
+        "isSourceMap": false
+      }
+    },
+    {
+      "id": "EXP-old-deployment",
+      "method": "GET",
+      "url": "https://c554779b.vilha.pages.dev/",
+      "status": 200,
+      "pass": false,
+      "detail": {
+        "status": 200,
+        "servesOldBuild": true
+      }
+    },
+    {
+      "id": "CORS-01",
+      "method": "OPTIONS",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 204,
+      "pass": true,
+      "detail": {
+        "acao": "https://vilha.in",
+        "acac": null
+      }
+    },
+    {
+      "id": "CORS-02",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/config",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "acao": "https://vilha.in"
+      }
+    },
+    {
+      "id": "CORS-03",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/config",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "acao": "https://vilha.in"
+      }
+    },
+    {
+      "id": "CORS-04",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/config",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "acao": "https://vilha.in"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/me",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PATCH /v1/me/profile",
+      "method": "PATCH",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me/profile",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/me/access",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me/access",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/me/owner",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me/owner",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/favourites",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/favourites",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/favourites/x",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/favourites/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none DELETE /v1/favourites/x",
+      "method": "DELETE",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/favourites/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/enquiries",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/enquiries",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/properties/x/enquiries",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties/x/enquiries",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/properties/x/unlock",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties/x/unlock",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/owner/properties",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/owner/properties",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/owner/properties",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/owner/properties",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PUT /v1/owner/properties/x",
+      "method": "PUT",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/owner/properties/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/owner/properties/x/archive",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/owner/properties/x/archive",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/owner/properties/x/images",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/owner/properties/x/images",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PATCH /v1/owner/properties/x/images/order",
+      "method": "PATCH",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/owner/properties/x/images/order",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/bootstrap",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/bootstrap",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/admin/overview",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/admin/overview",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/admin/properties/x/review",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/admin/properties/x/review",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/admin/users/x/block",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/admin/users/x/block",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PATCH /v1/admin/users/x/role",
+      "method": "PATCH",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/admin/users/x/role",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PATCH /v1/admin/settings/district",
+      "method": "PATCH",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/admin/settings/district",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/manage/users",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/users",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/manage/listings",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/listings",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none DELETE /v1/manage/listings/x",
+      "method": "DELETE",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/listings/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PATCH /v1/manage/settings",
+      "method": "PATCH",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/settings",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/manage/plans",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/plans",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none DELETE /v1/manage/plans/x",
+      "method": "DELETE",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/plans/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/manage/messages",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/messages",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PATCH /v1/manage/users/x/listing",
+      "method": "PATCH",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/users/x/listing",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/workspace/listings/x",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/workspace/listings/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/workspace/images/x",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/workspace/images/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none DELETE /v1/workspace/listings/x/images/y",
+      "method": "DELETE",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/workspace/listings/x/images/y",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/workspace/enquiries",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/workspace/enquiries",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none PATCH /v1/workspace/enquiries/x",
+      "method": "PATCH",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/workspace/enquiries/x",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/payments/order",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/payments/order",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none POST /v1/payments/verify",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/payments/verify",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-none GET /v1/payments/x/status",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/payments/x/status",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "UNAUTHENTICATED"
+      }
+    },
+    {
+      "id": "AUTHN-forged-none /v1/me",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-none /v1/manage/users",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/users",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-hs256 /v1/me",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-hs256 /v1/manage/users",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/users",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-rs256BadSig /v1/me",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-rs256BadSig /v1/manage/users",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/users",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-expired /v1/me",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-expired /v1/manage/users",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/users",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-garbage /v1/me",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-forged-garbage /v1/manage/users",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/manage/users",
+      "status": 401,
+      "pass": true,
+      "detail": {
+        "code": "INVALID_TOKEN",
+        "message": "Your session is invalid or expired"
+      }
+    },
+    {
+      "id": "AUTHN-basic-scheme",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/me",
+      "status": 401,
+      "pass": true
+    },
+    {
+      "id": "AUTHN-optional-forged",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties/does-not-exist",
+      "status": 401,
+      "pass": true
+    },
+    {
+      "id": "DATA-list",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?limit=24",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "items": 24,
+        "total": 30,
+        "keys": [
+          "id",
+          "title",
+          "slug",
+          "locality",
+          "district",
+          "purpose",
+          "propertyType",
+          "priceMinor",
+          "bedrooms",
+          "bathrooms",
+          "areaSqft",
+          "description",
+          "furnishing",
+          "imageUrls",
+          "createdAt",
+          "locked",
+          "isFree"
+        ],
+        "forbidden": [],
+        "nonEmptyDescriptions": 0
+      }
+    },
+    {
+      "id": "DATA-detail-locked",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties/sample-10-cent-dtcp-layout-plot-06",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "locked": true,
+        "hasPhone": false,
+        "hasDescription": false,
+        "images": 1,
+        "keys": [
+          "id",
+          "title",
+          "slug",
+          "locality",
+          "district",
+          "purpose",
+          "propertyType",
+          "priceMinor",
+          "bedrooms",
+          "bathrooms",
+          "areaSqft",
+          "description",
+          "furnishing",
+          "imageUrls",
+          "createdAt",
+          "isFavourite",
+          "isOwner",
+          "isFree",
+          "locked",
+          "hasUnlimitedAccess"
+        ]
+      }
+    },
+    {
+      "id": "DATA-detail-free-anonymous",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties/sample-2-bhk-independent-house-near-salamedu-bus-stop-01",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "locked": true,
+        "hasPhone": false,
+        "hasDescription": false,
+        "images": 1,
+        "keys": [
+          "id",
+          "title",
+          "slug",
+          "locality",
+          "district",
+          "purpose",
+          "propertyType",
+          "priceMinor",
+          "bedrooms",
+          "bathrooms",
+          "areaSqft",
+          "description",
+          "furnishing",
+          "imageUrls",
+          "createdAt",
+          "isFavourite",
+          "isOwner",
+          "isFree",
+          "locked",
+          "hasUnlimitedAccess"
+        ]
+      }
+    },
+    {
+      "id": "SQLI-locality-or",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?locality=' OR '1'='1",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 0,
+        "returned": 0,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "SQLI-locality-wildcard",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?locality=%25",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 0,
+        "returned": 0,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "SQLI-sort",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?sort=price_asc,(SELECT 1)",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 30,
+        "returned": 12,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "SQLI-type",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?type=House' OR 1=1--",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 30,
+        "returned": 12,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "SQLI-purpose",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?purpose=SALE' UNION SELECT * FROM users--",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 30,
+        "returned": 12,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "PARAM-limit-huge",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?limit=100000",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 30,
+        "returned": 24,
+        "limit": 24,
+        "page": 1
+      }
+    },
+    {
+      "id": "PARAM-page-negative",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?page=-5",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 30,
+        "returned": 12,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "PARAM-price-overflow",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?minPrice=1e309&maxPrice=-1",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 30,
+        "returned": 12,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "PARAM-free-injection",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties?free=true' OR 1=1",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "total": 30,
+        "returned": 12,
+        "limit": 12,
+        "page": 1
+      }
+    },
+    {
+      "id": "SQLI-slug",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties/x'%20OR%20'1'%3D'1",
+      "status": 404,
+      "pass": true
+    },
+    {
+      "id": "IMG-published",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/images/d1/sample-rent-01-photo-1",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "contentType": "image/webp",
+        "cacheControl": "public, max-age=31536000, immutable",
+        "corp": "cross-origin"
+      }
+    },
+    {
+      "id": "IMG-unknown",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/images/d1/00000000-0000-0000-0000-000000000000",
+      "status": 404,
+      "pass": true,
+      "detail": {
+        "contentType": "application/json"
+      }
+    },
+    {
+      "id": "IMG-sqli",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/images/d1/x'%20OR%20'1'%3D'1",
+      "status": 404,
+      "pass": true,
+      "detail": {
+        "contentType": "application/json"
+      }
+    },
+    {
+      "id": "IMG-staging-prefix",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/images/database/x/y/z.jpg",
+      "status": 404,
+      "pass": true,
+      "detail": {
+        "contentType": "application/json"
+      }
+    },
+    {
+      "id": "IMG-traversal",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/images/public/..%2F..%2Fv1%2Fmanage%2Fusers",
+      "status": 404,
+      "pass": true,
+      "detail": {
+        "contentType": "application/json"
+      }
+    },
+    {
+      "id": "IMG-r2-public",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/images/public/x.jpg",
+      "status": 404,
+      "pass": true,
+      "detail": {
+        "contentType": "application/json"
+      }
+    },
+    {
+      "id": "ERR-404",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/does-not-exist",
+      "status": 404,
+      "pass": true,
+      "detail": {
+        "body": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Route not found\"}}"
+      }
+    },
+    {
+      "id": "METHOD-trace",
+      "method": "PUT",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/properties",
+      "status": 404,
+      "pass": true,
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "id": "WEBHOOK-unsigned",
+      "method": "POST",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/payments/webhook",
+      "status": 503,
+      "pass": true,
+      "detail": {
+        "message": "Webhook is not configured"
+      }
+    },
+    {
+      "id": "PAYMENTS-config",
+      "method": "GET",
+      "url": "https://vilha-api-production.vilha-in-official.workers.dev/v1/config",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "paymentsEnabled": false,
+        "turnstileRequired": false
+      }
+    },
+    {
+      "id": "FB-project-config",
+      "method": "GET",
+      "url": "https://identitytoolkit.googleapis.com/v1/projects?key=REDACTED",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "authorizedDomains": [
+          "vilha-b84ba.firebaseapp.com",
+          "vilha-b84ba.web.app",
+          "localhost",
+          "vilha.pages.dev",
+          "vilha.in",
+          "www.vilha.in"
+        ]
+      }
+    },
+    {
+      "id": "FB-email-enumeration",
+      "method": "POST",
+      "url": "https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=REDACTED",
+      "status": 200,
+      "pass": true,
+      "detail": {
+        "returnsRegisteredFlag": false,
+        "keys": [
+          "kind",
+          "sessionId"
+        ]
+      }
+    }
+  ]
+}

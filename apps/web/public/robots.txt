@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /list-property
+Sitemap: https://vilha.in/sitemap.xml

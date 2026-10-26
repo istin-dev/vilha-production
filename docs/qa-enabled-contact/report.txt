@@ -1,0 +1,2 @@
+PASS 375px enabled contact actions, sign-in handoff, no unauthorised unlock or exposed contact links
+PASS 1440px enabled contact actions, sign-in handoff, no unauthorised unlock or exposed contact links

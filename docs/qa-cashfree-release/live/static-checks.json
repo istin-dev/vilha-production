@@ -1,0 +1,37 @@
+[
+  {
+    "page": "/",
+    "verified": true,
+    "bytes": 3945
+  },
+  {
+    "page": "/about",
+    "verified": true,
+    "bytes": 6841
+  },
+  {
+    "page": "/contact",
+    "verified": true,
+    "bytes": 3881
+  },
+  {
+    "page": "/privacy",
+    "verified": true,
+    "bytes": 8249
+  },
+  {
+    "page": "/terms",
+    "verified": true,
+    "bytes": 8799
+  },
+  {
+    "page": "/refund",
+    "verified": true,
+    "bytes": 7143
+  },
+  {
+    "page": "/delivery",
+    "verified": true,
+    "bytes": 5920
+  }
+]

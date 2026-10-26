@@ -1,0 +1,43 @@
+{
+  "checkedAt": "2026-10-17T06:24:44.967Z",
+  "deployment": "https://d15eb710.vilha.pages.dev",
+  "checks": [
+    {
+      "route": "about",
+      "status": 200,
+      "businessDetails": true,
+      "emailReadable": true
+    },
+    {
+      "route": "contact",
+      "status": 200,
+      "businessDetails": true,
+      "emailReadable": true
+    },
+    {
+      "route": "privacy",
+      "status": 200,
+      "businessDetails": true,
+      "emailReadable": true
+    },
+    {
+      "route": "terms",
+      "status": 200,
+      "businessDetails": true,
+      "emailReadable": true
+    },
+    {
+      "route": "refund",
+      "status": 200,
+      "businessDetails": true,
+      "emailReadable": true
+    },
+    {
+      "route": "delivery",
+      "status": 200,
+      "businessDetails": true,
+      "emailReadable": true
+    }
+  ],
+  "paymentsEnabled": false
+}

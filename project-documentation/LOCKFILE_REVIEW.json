@@ -1,0 +1,9 @@
+[
+  {
+    "file": "apps/api/package.json",
+    "group": "devDependencies",
+    "name": "@cloudflare/workers-types",
+    "declared": "^4.20251011.0",
+    "locked": "5.20261012.1"
+  }
+]

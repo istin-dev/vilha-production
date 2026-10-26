@@ -1,0 +1,26 @@
+{
+  "site": "https://vilha.in",
+  "pages": "af62ab0b",
+  "worker": "faf7249a-8dde-4171-a651-43bebe098666",
+  "migration": "0020_land_listing_details.sql",
+  "entry": "/assets/index-DZNVP7Ab.js",
+  "health": "ok",
+  "unauthenticatedOwnerAccess": "rejected",
+  "checkoutEnabled": false,
+  "liveAssets": "verified",
+  "publicLandResults": 0,
+  "note": "Existing 30 properties are currently archived; publishing flags were not changed.",
+  "preserved": {
+    "users": 10,
+    "properties": 30,
+    "payments": 22,
+    "unlocks": 6,
+    "remainingCredits": 33,
+    "photos": 80,
+    "photoOrderSum": 70,
+    "priceSum": 6528200000,
+    "areaSum": 120689,
+    "descriptionLength": 7305,
+    "freeFlags": 0
+  }
+}

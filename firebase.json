@@ -1,0 +1,18 @@
+{
+  "auth": {
+    "providers": {
+      "anonymous": false,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Vilha",
+        "supportEmail": "vilha.in.official@gmail.com",
+        "authorizedRedirectUris": [
+          "http://localhost:5173",
+          "https://vilha.pages.dev",
+          "https://vilha.in",
+          "https://www.vilha.in"
+        ]
+      }
+    }
+  }
+}

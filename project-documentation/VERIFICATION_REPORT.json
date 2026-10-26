@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-26",
+  "required_files": {
+    "VILHA_COMPLETE_DOCUMENTATION.docx": {
+      "bytes": 419558,
+      "sha256": "dc39e6cabad6acb585862f7f4394bf60ef082e1cad93dbcb1221aacfc535db64"
+    },
+    "VILHA_COMPLETE_DOCUMENTATION.pdf": {
+      "bytes": 705299,
+      "sha256": "5eefc39849220901abb9412f964c05a72c7ee57d9f337f48d98fee6dd7df0e94"
+    },
+    "AI_PROJECT_CONTEXT.md": {
+      "bytes": 11363,
+      "sha256": "e75073a6c19d900a0aceb4c502195474aea67d3781b89015a9f7d6e69bb93826"
+    },
+    "PENDING_TASKS.md": {
+      "bytes": 10268,
+      "sha256": "6123e5e46792f348d926e4c64657f687f201c479e7b853ac063dd692954bb1eb"
+    },
+    "R2_MIGRATION_GUIDE.md": {
+      "bytes": 15456,
+      "sha256": "a1a4190decc0c069e8d045d1ac1fc0e674362d16f8745a959aae5c5e20a7c13a"
+    }
+  },
+  "pdf": {
+    "pages": 91,
+    "encrypted": false,
+    "text_characters": 265108,
+    "no_empty_pages": true,
+    "bookmarks": 40,
+    "rendered_sample_pages": [
+      1,
+      2,
+      5,
+      24,
+      53,
+      84,
+      91
+    ]
+  },
+  "word": {
+    "paragraphs": 1527,
+    "tables": 63,
+    "embedded_diagrams": 3,
+    "xml_parse": "passed"
+  },
+  "source_integrity": {
+    "baseline_files": 420,
+    "changed_files": []
+  },
+  "secret_pattern_scan": "passed; credential env-file contents were never inspected",
+  "local_tests": {
+    "passed": 113,
+    "skipped": 1,
+    "files_passed": 8,
+    "live_provider_test": "opt-in disabled; not executed"
+  },
+  "typechecks": {
+    "api": 0,
+    "web_app": 0,
+    "vite_config": 0
+  },
+  "limitations": [
+    "No production data, live payment or cloud dashboard checks performed",
+    "Word XML opened with python-docx; Microsoft Word UI not available",
+    "Historical reports remain dated evidence, not rerun certification"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "vilha",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "npm@10.9.2",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,green \"npm run dev -w @vilha/web\" \"npm run dev -w @vilha/api\"",
+    "build": "npm run build -w @vilha/web && npm run build -w @vilha/api",
+    "typecheck": "npm run typecheck -w @vilha/web && npm run typecheck -w @vilha/api",
+    "test": "npm run test -w @vilha/api",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "db:migrate:local": "wrangler d1 migrations apply vilha-development --local --config apps/api/wrangler.toml",
+    "db:migrate:staging": "wrangler d1 migrations apply vilha-staging --remote --env staging --config apps/api/wrangler.toml",
+    "db:migrate:production": "wrangler d1 migrations apply vilha-production --remote --env production --config apps/api/wrangler.toml"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "wrangler": "^4.45.0"
+  }
+}

@@ -1,0 +1,52 @@
+name: Verified encrypted production backup
+on:
+  schedule:
+    - cron: '35 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-database-backup
+  cancel-in-progress: false
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Require private repository and backup credentials
+        env:
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VILHA_BACKUP_KEY: ${{ secrets.VILHA_BACKUP_KEY }}
+        shell: bash
+        run: |
+          test "$REPOSITORY_PRIVATE" = true || { echo 'Backups require a private repository'; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" && test -n "$VILHA_BACKUP_KEY" || { echo 'Configure production backup secrets'; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/backup/backup-lib.test.mjs
+      - name: Encrypt verified Git source bundle
+        env:
+          VILHA_BACKUP_KEY: ${{ secrets.VILHA_BACKUP_KEY }}
+        run: node scripts/backup/backup-git.mjs --output "${{ runner.temp }}/vilha-backups"
+      - name: Export production, rehearse recovery, then encrypt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VILHA_BACKUP_KEY: ${{ secrets.VILHA_BACKUP_KEY }}
+        run: node scripts/backup/backup-production.mjs --output "${{ runner.temp }}/vilha-backups"
+      - name: Store encrypted backup and verification manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vilha-database-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/vilha-backups/*.backup.enc
+            ${{ runner.temp }}/vilha-backups/*.manifest.json

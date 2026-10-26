@@ -1,0 +1,215 @@
+[
+  {
+    "route": "plans",
+    "text": "Skip to content\nVILHA\nBuy a house\nRent a house\nBuy land\nPlans\nList property\nLog in\n\nPLANS\n\nFind your next home. Unlock the properties you like.\n\nBrowse cover photos, prices and amenities for free. Unlock paid properties with credits. Properties labeled FREE never use credits.\n\nPaid purchases are currently unavailable while payment-provider onboarding and integration are completed. You can browse plan prices and use the free features. No payment is being collected.\nFree access\n\nFree\n\n1 initial credits for new accounts\n\n1 FREE properties available. Each paid property shows its credit cost before unlocking. No extra charge while property access remains unlocked.\n\nBrowse properties\nPlans for buyers and tenants\n1-Day Plan\n\n₹49\n\n24 hours - taxes included\n\nProperty unlock credits. Each property shows its cost before unlocking.\n\n2 property credits\nUnlock individual properties\nPhotos and contact details for each unlocked property\nUnused credits valid for 24 hours from payment\nNo repeat charge while access is unlocked\nPurchases currently unavailable\nMost popular\n3-Day Plan\n\n₹99\n\n72 hours - taxes included\n\nProperty unlock credits. Each property shows its cost before unlocking.\n\n5 property credits\nUnlock individual properties\nPhotos and contact details for each unlocked property\nUnused credits valid for 72 hours from payment\nNo repeat charge while access is unlocked\nPurchases currently unavailable\n5-Day Plan\n\n₹149\n\n120 hours - taxes included\n\nProperty unlock credits. Each property shows its cost before unlocking.\n\n8 property credits\nUnlock individual properties\nPhotos and contact details for each unlocked property\nUnused credits valid for 120 hours from payment\nNo repeat charge while access is unlocked\nPurchases currently unavailable\n10-Day Plan\n\n₹249\n\n240 hours - taxes included\n\nProperty unlock credits. Each property shows its cost before unlocking.\n\n15 property credits\nUnlock individual properties\nPhotos and contact details for each unlocked property\nUnused credits valid for 240 hours from payment\nNo repeat charge while access is unlocked\nPurchases currently unavailable\n15-Day Plan\n\n₹349\n\n360 hours - taxes included\n\nProperty unlock credits. Each property shows its cost before unlocking.\n\n20 property credits\nUnlock individual properties\nPhotos and contact details for each unlocked property\nUnused credits valid for 360 hours from payment\nNo repeat charge while access is unlocked\nPurchases currently unavailable\nPayment availability\n\nRazorpay approval and payment validation are pending. No payment is collected.\n\nNo auto-renewal\n\nPlans simply expire at the end of the period. You are never charged again automatically.\n\nVerified activation\n\nDigital plans activate after successful server confirmation. No physical shipping is involved.\n\nPrices include applicable taxes. Credits unlock individual properties, even when listings share an owner or phone number. Repeat visits cost no credits while a property remains unlocked. Initial credits do not expire. Unused purchased credits expire at the validity shown above; property access remains available unless an administrator locks it again. Unlocking again uses the displayed cost without refunding earlier credits. Property prices, rent and deposits are not collected by Vilha. See our refund policy and terms and service delivery policy.\n\nVILHA\nRENT · BUY · SELL\n\nHouses for sale and rent, and land for sale across Villupuram district, listed directly by owners. No brokers in between.\n\nEXPLORE\nHouses for sale\nHouses for rent\nLand for sale\nFree to view\nOWNERS\nList your property\nManage listings\nAccess plans\nHelp & support\nCOMPANY\nAbout Vilha\nContact us\nGrievance & complaints\nPrivacy policy\nTerms of use\nRefund & cancellation\nService delivery\n\n© 2026 Vilha. All rights reserved.\n\nListings are owner-submitted. Vilha does not inspect properties or verify legal ownership.",
+    "links": [
+      {
+        "text": "VILHARENT · BUY · SELL",
+        "href": "/"
+      },
+      {
+        "text": "Houses for sale",
+        "href": "/properties?purpose=SALE&type=House"
+      },
+      {
+        "text": "Houses for rent",
+        "href": "/properties?purpose=RENT&type=House"
+      },
+      {
+        "text": "Land for sale",
+        "href": "/properties?purpose=SALE&type=Plot"
+      },
+      {
+        "text": "Free to view",
+        "href": "/properties?free=true"
+      },
+      {
+        "text": "List your property",
+        "href": "/list-property"
+      },
+      {
+        "text": "Manage listings",
+        "href": "/dashboard?tab=listings"
+      },
+      {
+        "text": "Access plans",
+        "href": "/plans"
+      },
+      {
+        "text": "Help & support",
+        "href": "/contact"
+      },
+      {
+        "text": "About Vilha",
+        "href": "/about"
+      },
+      {
+        "text": "Contact us",
+        "href": "/contact"
+      },
+      {
+        "text": "Grievance & complaints",
+        "href": "/contact#grievance"
+      },
+      {
+        "text": "Privacy policy",
+        "href": "/privacy"
+      },
+      {
+        "text": "Terms of use",
+        "href": "/terms"
+      },
+      {
+        "text": "Refund & cancellation",
+        "href": "/refund"
+      },
+      {
+        "text": "Service delivery",
+        "href": "/delivery"
+      }
+    ],
+    "disabledPurchaseButtons": 5
+  },
+  {
+    "route": "properties",
+    "text": "Skip to content\nVILHA\nBuy a house\nRent a house\nBuy land\nPlans\nList property\nLog in\nHome/Properties\nHouses and land in Villupuram\nAll\nHouses for sale\nHouses for rent\nLand for sale\nFree to view\nUnlocked properties\nLooking for\nHouses and land\nHouses for sale\nHouses for rent\nLand for sale\nArea / locality\nBudget\nNo min\n₹5 L\n₹10 L\n₹20 L\n₹30 L\n₹50 L\n₹75 L\n₹1 Cr\n₹2 Cr\n₹5 Cr\nNo max\n₹5 L\n₹10 L\n₹20 L\n₹30 L\n₹50 L\n₹75 L\n₹1 Cr\n₹2 Cr\n₹5 Cr\nBedrooms\nAny\n1+\n2+\n3+\n4+\nFurnishing\nAny\nUnfurnished\nSemi-furnished\nFully furnished\nParking\nAny\nBike\nCar\nAmenities\nLift\nCCTV\nGeyser\nPower backup\nArea (sq.ft)\n1 cent = 435.6 sq.ft · 1 acre = 43,560 sq.ft\nFREE properties only\n1 properties available without spending credits.\n\nSearching…\n\nSort\nNewest first\nPrice: low to high\nPrice: high to low\nLargest area\n\nOwner-submitted listings. Vilha reviews listing content but does not inspect properties or verify legal ownership. Always visit the property and check title documents before paying any money.\n\nVILHA\nRENT · BUY · SELL\n\nHouses for sale and rent, and land for sale across Villupuram district, listed directly by owners. No brokers in between.\n\nEXPLORE\nHouses for sale\nHouses for rent\nLand for sale\nFree to view\nOWNERS\nList your property\nManage listings\nAccess plans\nHelp & support\nCOMPANY\nAbout Vilha\nContact us\nGrievance & complaints\nPrivacy policy\nTerms of use\nRefund & cancellation\nService delivery\n\n© 2026 Vilha. All rights reserved.\n\nListings are owner-submitted. Vilha does not inspect properties or verify legal ownership.",
+    "links": [
+      {
+        "text": "VILHARENT · BUY · SELL",
+        "href": "/"
+      },
+      {
+        "text": "Houses for sale",
+        "href": "/properties?purpose=SALE&type=House"
+      },
+      {
+        "text": "Houses for rent",
+        "href": "/properties?purpose=RENT&type=House"
+      },
+      {
+        "text": "Land for sale",
+        "href": "/properties?purpose=SALE&type=Plot"
+      },
+      {
+        "text": "Free to view",
+        "href": "/properties?free=true"
+      },
+      {
+        "text": "List your property",
+        "href": "/list-property"
+      },
+      {
+        "text": "Manage listings",
+        "href": "/dashboard?tab=listings"
+      },
+      {
+        "text": "Access plans",
+        "href": "/plans"
+      },
+      {
+        "text": "Help & support",
+        "href": "/contact"
+      },
+      {
+        "text": "About Vilha",
+        "href": "/about"
+      },
+      {
+        "text": "Contact us",
+        "href": "/contact"
+      },
+      {
+        "text": "Grievance & complaints",
+        "href": "/contact#grievance"
+      },
+      {
+        "text": "Privacy policy",
+        "href": "/privacy"
+      },
+      {
+        "text": "Terms of use",
+        "href": "/terms"
+      },
+      {
+        "text": "Refund & cancellation",
+        "href": "/refund"
+      },
+      {
+        "text": "Service delivery",
+        "href": "/delivery"
+      }
+    ],
+    "disabledPurchaseButtons": 0
+  },
+  {
+    "route": "contact",
+    "text": "Skip to content\nVILHA\nBuy a house\nRent a house\nBuy land\nPlans\nList property\nLog in\n\nHELP & SUPPORT\n\nHow can we help?\n\nQuestions about a listing, your account or a payment? Chat with us on WhatsApp for the quickest reply, or send us a message.\n\nChat on WhatsApp\n\nOpens WhatsApp with +91 99941 15566. Monday – Saturday, 9:00 AM – 6:00 PM IST.\n\nEmail\n\nvilha.in.official@gmail.com\n\nPhone\n\n+91 99941 15566\n\nHours\n\nMonday – Saturday, 9:00 AM – 6:00 PM IST\n\nService area\n\nVillupuram district, Tamil Nadu\n\nBusiness details\n\nTHANGARAJ DANIELAPPAJIKANAGARAJ, trading as Vilha\n\nNo A2 HI G, Opp To Arts College, Keelperumpakkan, Villupuram, Tamil Nadu 605602, India\n\nGrievance contact: THANGARAJ DANIELAPPAJIKANAGARAJ (proprietor), vilha.in.official@gmail.com\n\nGrievance & complaints\n\nFor complaints, include your account email and any order or listing reference. We aim to acknowledge requests within two business days and respond within seven business days, or explain any additional time needed.\n\nRefund & cancellation\nService delivery\nPrivacy\nNever share OTPs, UPI PINs or card details with anyone claiming to be from Vilha. To report a suspicious listing, choose “Report a suspicious listing” in the form.\nSend us a message\nYour name *\nEmail *\nPhone (optional)\nTopic\nGeneral question\nHelp with a listing\nAccount or sign-in\nPayment or refund\nReport a suspicious listing\nMessage *\n\nWe use your details to respond, resolve your request and maintain support records. See our privacy policy. Prefer WhatsApp? Chat with us.\n\nSend message\nVILHA\nRENT · BUY · SELL\n\nHouses for sale and rent, and land for sale across Villupuram district, listed directly by owners. No brokers in between.\n\nEXPLORE\nHouses for sale\nHouses for rent\nLand for sale\nFree to view\nOWNERS\nList your property\nManage listings\nAccess plans\nHelp & support\nCOMPANY\nAbout Vilha\nContact us\nGrievance & complaints\nPrivacy policy\nTerms of use\nRefund & cancellation\nService delivery\n\n© 2026 Vilha. All rights reserved.\n\nListings are owner-submitted. Vilha does not inspect properties or verify legal ownership.",
+    "links": [
+      {
+        "text": "VILHARENT · BUY · SELL",
+        "href": "/"
+      },
+      {
+        "text": "Houses for sale",
+        "href": "/properties?purpose=SALE&type=House"
+      },
+      {
+        "text": "Houses for rent",
+        "href": "/properties?purpose=RENT&type=House"
+      },
+      {
+        "text": "Land for sale",
+        "href": "/properties?purpose=SALE&type=Plot"
+      },
+      {
+        "text": "Free to view",
+        "href": "/properties?free=true"
+      },
+      {
+        "text": "List your property",
+        "href": "/list-property"
+      },
+      {
+        "text": "Manage listings",
+        "href": "/dashboard?tab=listings"
+      },
+      {
+        "text": "Access plans",
+        "href": "/plans"
+      },
+      {
+        "text": "Help & support",
+        "href": "/contact"
+      },
+      {
+        "text": "About Vilha",
+        "href": "/about"
+      },
+      {
+        "text": "Contact us",
+        "href": "/contact"
+      },
+      {
+        "text": "Grievance & complaints",
+        "href": "/contact#grievance"
+      },
+      {
+        "text": "Privacy policy",
+        "href": "/privacy"
+      },
+      {
+        "text": "Terms of use",
+        "href": "/terms"
+      },
+      {
+        "text": "Refund & cancellation",
+        "href": "/refund"
+      },
+      {
+        "text": "Service delivery",
+        "href": "/delivery"
+      }
+    ],
+    "disabledPurchaseButtons": 0
+  }
+]

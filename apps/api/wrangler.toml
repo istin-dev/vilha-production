@@ -1,0 +1,64 @@
+name = "vilha-api-dev"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+# CASHFREE_APP_ID and CASHFREE_SECRET_KEY must be Cloudflare Secret bindings.
+# Never place credential values in vars or copy dashboard credential exports here.
+
+[vars]
+PAYMENT_CHECKOUT_ENABLED = "false"
+PAYMENT_PROVIDER = "CASHFREE"
+CASHFREE_MODE = "sandbox"
+PAYMENT_RETURN_ORIGIN = "https://vilha.in"
+ENVIRONMENT = "development"
+ALLOWED_ORIGINS = "http://localhost:5173"
+IMAGES_PUBLIC_URL = "http://localhost:8787/v1/images"
+MAX_UPLOAD_BYTES = "1400000"
+MAX_PROPERTY_IMAGES = "10"
+DEFAULT_OWNER_QUOTA = "5"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vilha-development"
+database_id = "75f41fb8-2585-4e40-90ca-9d70f5213dfd"
+migrations_dir = "../../migrations"
+
+# R2 PHOTOS binding is intentionally deferred until the client-owned account is ready.
+
+[durable_objects]
+bindings = [{ name = "RATE_LIMITER", class_name = "RateLimiter" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiter"]
+
+[triggers]
+crons = ["15 2 * * *", "*/5 * * * *"]
+
+[env.staging]
+name = "vilha-api-staging"
+vars = { PAYMENT_CHECKOUT_ENABLED = "false", PAYMENT_PROVIDER = "CASHFREE", CASHFREE_MODE = "sandbox", PAYMENT_RETURN_ORIGIN = "https://contact-packages-staging.vilha.pages.dev", ENVIRONMENT = "staging", ALLOWED_ORIGINS = "https://contact-packages-staging.vilha.pages.dev", IMAGES_PUBLIC_URL = "https://vilha-api-staging.vilha-in-official.workers.dev/v1/images", MAX_UPLOAD_BYTES = "1400000", MAX_PROPERTY_IMAGES = "10", DEFAULT_OWNER_QUOTA = "5" }
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "vilha-staging"
+database_id = "a7645718-6255-40c1-b259-62bb81a6f09f"
+migrations_dir = "../../migrations"
+
+[[env.staging.durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimiter"
+
+[env.production]
+name = "vilha-api-production"
+vars = { PAYMENT_CHECKOUT_ENABLED = "true", PAYMENT_PROVIDER = "CASHFREE", CASHFREE_MODE = "production", PAYMENT_RETURN_ORIGIN = "https://vilha.in", ENVIRONMENT = "production", ALLOWED_ORIGINS = "https://vilha.in,https://www.vilha.in,https://vilha.pages.dev", IMAGES_PUBLIC_URL = "https://vilha-api-production.vilha-in-official.workers.dev/v1/images", MAX_UPLOAD_BYTES = "1400000", MAX_PROPERTY_IMAGES = "10", DEFAULT_OWNER_QUOTA = "5" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "vilha-production"
+database_id = "fed1ae19-b2b7-4742-ae23-1ba19ad3fd43"
+migrations_dir = "../../migrations"
+
+[[env.production.durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimiter"

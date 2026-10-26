@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://vilha.in/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://vilha.in/properties</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vilha.in/properties?purpose=SALE&amp;type=House</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://vilha.in/properties?purpose=RENT&amp;type=House</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://vilha.in/properties?purpose=SALE&amp;type=Plot</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://vilha.in/plans</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://vilha.in/contact</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://vilha.in/about</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://vilha.in/privacy</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://vilha.in/terms</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://vilha.in/refund</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://vilha.in/delivery</loc><changefreq>yearly</changefreq></url>
+</urlset>

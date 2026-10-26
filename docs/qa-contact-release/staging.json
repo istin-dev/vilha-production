@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-10-17T15:27:53.207Z",
+  "base": "https://contact-packages-staging.vilha.pages.dev",
+  "api": "https://vilha-api-staging.vilha-in-official.workers.dev",
+  "checks": [
+    "PASS catalogue, final prices, owner limits, durations, shared free-owner model and disabled checkout",
+    "PASS member access requires authentication",
+    "PASS 375px live plans, disabled payment controls, no overflow or browser exceptions",
+    "PASS 1440px live plans, disabled payment controls, no overflow or browser exceptions"
+  ]
+}

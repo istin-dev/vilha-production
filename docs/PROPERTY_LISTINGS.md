@@ -1,0 +1,11 @@
+# House and land listing forms
+
+House sale and rent retain all photo categories, with Front View / House Entrance added. Land sale has one Land photos uploader. All types allow a selected cover, including choosing a newly uploaded photo over an existing cover. Selection is saved before submission for approval. Photo ordering accepts every active owned image exactly once; unpublished photos remain private. The maximum remains 10, with a database insert trigger protecting against simultaneous uploads.
+
+Land requires price, locality/private address, area (sq.ft, cents or acres), land type and road access, in addition to the existing title and description. Optional land details are collapsed separately: road width, paired length/width, eight compass directions for facing, number of open sides and optional matching directions, boundary/fencing, owner-reported DTCP/CMDA/Other/Not approved/Unknown, electricity and water. Utility choices are Available/Nearby/Not available/Unknown. The original area quantity and unit are retained alongside the rounded square-foot search value. Dimensions describe the plot; they do not replace the stated land area.
+
+The public detail page, comparison, owner review and admin review display land details. Land-only search filters match reported values; missing legacy values do not match a selected filter. Changing search category removes irrelevant filters. Houses retain their own facing, relative open sides, amenities and rental terms.
+
+Migration 0020 adds nullable columns and an index without rewriting existing properties, free flags, photos, grants or credits. Missing legacy details display Not specified. The modern editor asks owners to supply required land details when editing. Older clients may still edit pre-migration plots without inventing missing details; omitted modern fields are retained. Changing the normalized area through an older client clears obsolete original-unit metadata. Changing to House clears land fields; changing to Land requires its new required fields and normalizes photo categories. Public land photo labels are generic even for legacy images.
+
+Paid descriptions and additional-photo/contact access keep the existing property credit rules. The cover stays public after a manual lock. Approval/reapproval, authentication, payments and plan validity are unchanged.

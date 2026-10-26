@@ -1,0 +1,3 @@
+PASS live API health; sign-in still required
+PASS 375px live sample controls and sign-in handoff
+PASS 1440px live sample controls and sign-in handoff

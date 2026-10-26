@@ -1,0 +1,10 @@
+PASS 375px locked description and hidden contact actions, prompt/photo scroll without spending, login top, Back restoration, explicit unlock and quick-category access
+PASS 375px simulated checkout, delayed confirmation, credit refresh and purchased-property unlock
+PASS 375px insufficient-credit guidance and FREE property link without exposing contact details
+PASS 375px admin deletion confirmation/cancel, pending retry and removal; property locks/restoration, credit adjustments and photo controls
+PASS 375px categorized owner photo uploads
+PASS 1440px locked description and hidden contact actions, prompt/photo scroll without spending, login top, Back restoration, explicit unlock and quick-category access
+PASS 1440px simulated checkout, delayed confirmation, credit refresh and purchased-property unlock
+PASS 1440px insufficient-credit guidance and FREE property link without exposing contact details
+PASS 1440px admin deletion confirmation/cancel, pending retry and removal; property locks/restoration, credit adjustments and photo controls
+PASS 1440px categorized owner photo uploads

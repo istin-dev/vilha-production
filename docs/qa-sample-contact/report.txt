@@ -1,0 +1,2 @@
+PASS 375px: visible disabled contact buttons, compact sample label, no contact links or browser errors
+PASS 1440px: visible disabled contact buttons, compact sample label, no contact links or browser errors

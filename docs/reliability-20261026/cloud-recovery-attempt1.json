@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-26T16:39:51.424Z",
+  "source": "vilha-production",
+  "sourceMutated": false,
+  "target": "vilha-recovery-drill-79d89337",
+  "targetPubliclyBound": false,
+  "imported": true,
+  "tableChecksumsMatched": true,
+  "integrity": false,
+  "foreignKeys": false,
+  "timeTravel": false,
+  "deleted": true,
+  "targetId": "783834f5-6df8-4aeb-9ad5-3c45e394ee8b",
+  "tables": 26,
+  "photoBytes": 4229968,
+  "failure": "Error: Cloudflare recovery d1 execute vilha-recovery-drill-79d89337 failed (no source rows printed)"
+}

@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-17",
+  "environment": "production",
+  "workerVersion": "cedc6bc2-ec5b-4c94-a662-36f27ff0a230",
+  "activeSubscriptions": 0,
+  "validContactPasses": 0,
+  "archivedLegacyPlans": 5,
+  "currentPlans": 5,
+  "revokedHistoricalOrders": 22,
+  "retainedUsers": 9,
+  "retainedProperties": 30,
+  "retainedPaymentRecords": 22,
+  "apiTestsPassed": 70,
+  "fixtureBrowserScenariosPassed": 8,
+  "paymentsEnabled": false,
+  "realProviderChargeVerified": false
+}

@@ -1,0 +1,16 @@
+{
+  "date": "2026-10-26T16:43:49.556Z",
+  "source": "vilha-production",
+  "sourceMutated": false,
+  "target": "vilha-recovery-drill-6b497a90",
+  "targetPubliclyBound": false,
+  "imported": true,
+  "tableChecksumsMatched": true,
+  "integrity": true,
+  "foreignKeys": true,
+  "timeTravel": true,
+  "deleted": true,
+  "targetId": "ee1e1866-4189-4141-a0c4-906990314ebb",
+  "tables": 26,
+  "photoBytes": 4229968
+}
