@@ -4,7 +4,7 @@ Repository: https://github.com/istin-dev/vilha-production. Created private under
 
 ## Quality checks
 
-`.github/workflows/quality.yml` installs from the lockfile under Node 24, audits dependencies, checks frontend/API types, runs API tests, builds the site and Worker, and tests the backup library. The [first actual clean Linux run](https://github.com/istin-dev/vilha-production/actions/runs/40621665405) correctly found that Node types were available locally but not declared directly. `@types/node` is now an explicit root development dependency; local type checks pass after the fix. The correction was pushed as `58a05c8`. Subsequent GitHub status requests were interrupted by connection timeouts and DNS refusal for `api.github.com` and `github.com`, so the corrected remote CI result is not yet verified. Workflow execution results must be checked in GitHub; file existence alone is not proof of a successful CI run.
+`.github/workflows/quality.yml` installs from the lockfile under Node 24, audits dependencies, checks frontend/API types, runs API tests, builds the site and Worker, and tests the backup library. The [first actual clean Linux run](https://github.com/istin-dev/vilha-production/actions/runs/40621665405) correctly found that Node types were available locally but not declared directly. `@types/node` was added explicitly in `58a05c8`. The [corrected CI run](https://github.com/istin-dev/vilha-production/actions/runs/40622236055) is now verified successful: clean installation, dependency audit, full application checks and backup-library tests all passed. Earlier network failures delayed verification but did not require another code change.
 
 ## Source backups
 
@@ -12,7 +12,7 @@ Repository: https://github.com/istin-dev/vilha-production. Created private under
 
 The existing key was configured as a GitHub repository secret using public-key encryption. Its value was neither printed nor committed. A separate escrowed copy remains in the existing private local key location. Repository source itself is also pushed; source backups do not include ignored environment files, production data or provider credentials.
 
-The initial automated attempt to dispatch a source-backup workflow was rejected by automatic approval review with only “blocked by policy” as its stated reason. The client was given the [manual workflow link](https://github.com/istin-dev/vilha-production/actions/workflows/backup.yml); the database job remains disabled. A first successful GitHub source-backup run and downloaded-artifact recovery must be verified before claiming end-to-end workflow backup verification. The scheduled source job is configured; no such verification is inferred from that configuration.
+The client manually started the [first source-backup run](https://github.com/istin-dev/vilha-production/actions/runs/40624032461), which succeeded. The database job was skipped as intended. Artifact `12788118192` (`vilha-source-40624032461`) was downloaded through the GitHub connector; the 33,940,602-byte ZIP matched its GitHub SHA-256 digest. The encrypted bundle and manifest were extracted into the private local backup directory, decrypted with the separately escrowed key and restored into an offline Git clone. The restored HEAD matched `58a05c80f57bad7e7c278f06a2c514de628a6006`, and the private-file check passed. See `restore-verification.json` for sanitized evidence. No production database was read or changed by this source-backup verification.
 
 ## Daily database backup — intentionally disabled
 

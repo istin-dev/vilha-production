@@ -12,8 +12,13 @@
     "result": "failure",
     "reason": "Undeclared Node type dependency; corrected and pushed"
   },
-  "correctedRemoteCiVerified": false,
-  "remoteVerificationBlocker": "Network connection timeouts followed by DNS refusal for GitHub hosts",
+  "correctedRemoteCiVerified": true,
+  "remoteVerificationBlocker": null,
+  "correctedCiRun": {
+    "id": 40622236055,
+    "result": "success",
+    "url": "https://github.com/istin-dev/vilha-production/actions/runs/40622236055"
+  },
   "configuredSecretNames": [
     "VILHA_BACKUP_KEY",
     "CLOUDFLARE_ACCOUNT_ID"
@@ -22,8 +27,14 @@
     "dailyScheduleUtc": "01:35",
     "dailyScheduleIst": "07:05",
     "retentionDays": 30,
-    "firstWorkflowRunVerified": false,
-    "automatedDispatch": "Blocked by automatic approval review; manual workflow action requested"
+    "firstWorkflowRunVerified": true,
+    "workflowRunId": 40624032461,
+    "artifactId": 12788118192,
+    "archiveChecksumVerified": true,
+    "downloadedRestoreVerified": true,
+    "restoredHead": "58a05c80f57bad7e7c278f06a2c514de628a6006",
+    "databaseJobSkipped": true,
+    "automatedDispatch": "Initial automated start was blocked; client-triggered run succeeded and its artifact was restored successfully"
   },
   "databaseBackups": {
     "enabled": false,
