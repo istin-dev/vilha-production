@@ -1,4 +1,4 @@
-name: Verified encrypted production backup
+name: Verified encrypted backups
 on:
   schedule:
     - cron: '35 1 * * *'
@@ -9,10 +9,42 @@ concurrency:
   group: production-database-backup
   cancel-in-progress: false
 jobs:
+  source:
+    name: Encrypted source backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Require private repository and source backup key
+        env:
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+          VILHA_BACKUP_KEY: ${{ secrets.VILHA_BACKUP_KEY }}
+        shell: bash
+        run: |
+          test "$REPOSITORY_PRIVATE" = true || { echo 'Backups require a private repository'; exit 1; }
+          test -n "$VILHA_BACKUP_KEY" || { echo 'Configure the source backup key'; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Encrypt and verify Git source bundle
+        env:
+          VILHA_BACKUP_KEY: ${{ secrets.VILHA_BACKUP_KEY }}
+        run: node scripts/backup/backup-git.mjs --output "${{ runner.temp }}/vilha-source"
+      - name: Store encrypted source backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: vilha-source-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/vilha-source/*.backup.enc
+            ${{ runner.temp }}/vilha-source/*.manifest.json
   database:
+    name: Encrypted production database backup
+    if: github.ref == 'refs/heads/main' && vars.DATABASE_BACKUPS_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: production
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

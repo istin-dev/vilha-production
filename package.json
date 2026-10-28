@@ -17,6 +17,7 @@
     "db:migrate:production": "wrangler d1 migrations apply vilha-production --remote --env production --config apps/api/wrangler.toml"
   },
   "devDependencies": {
+    "@types/node": "^24.19.2",
     "concurrently": "^9.1.2",
     "wrangler": "^4.154.0"
   }
