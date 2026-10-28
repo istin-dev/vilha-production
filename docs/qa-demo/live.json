@@ -1,0 +1,10 @@
+{
+  "site": "https://vilha.in/demo",
+  "entry": "/assets/index-CppOFiqp.js",
+  "screenshots": 21,
+  "screenshotsMatchBuild": true,
+  "checks": [
+    "PASS 375px: live navigation, buying/listing guides, screenshots, final search/sign-in redirects, no overflow, JavaScript errors or API mutations.",
+    "PASS 1440px: live navigation, buying/listing guides, screenshots, final search/sign-in redirects, no overflow, JavaScript errors or API mutations."
+  ]
+}

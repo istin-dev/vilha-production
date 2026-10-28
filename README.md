@@ -1,5 +1,7 @@
 # Vilha
 
+Current release: [28 October 2026 production update](docs/launch-20261028/README.md). Live at https://vilha.in. Thirty sample listings are retired; the other published listing is preserved. Cashfree production checkout is enabled, but a successful real purchase-to-credit journey has not yet been verified. See the release report for verified checks and remaining launch steps.
+
 Vilha is a mobile-first, owner-to-customer property marketplace for a single Tamil Nadu district. The repository contains a React/Vite web app for Cloudflare Pages and a TypeScript/Hono API for Cloudflare Workers, backed by D1, R2, Firebase Authentication and Razorpay.
 
 No production listings, prices or business identity are fabricated. The application intentionally shows honest empty/configuration states until client data and accounts are connected.

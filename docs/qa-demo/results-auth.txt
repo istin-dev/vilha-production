@@ -1,0 +1,2 @@
+PASS 1024px: signed-in navigation with a long account name; no overlapping controls, wrapped links or errors.
+PASS 1440px: signed-in navigation with a long account name; no overlapping controls, wrapped links or errors.

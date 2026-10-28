@@ -13,6 +13,7 @@ const navLinks = [
   { to: '/properties?purpose=RENT&type=House', label: 'Rent a house', match: { purpose: 'RENT', type: 'House' } },
   { to: '/properties?purpose=SALE&type=Plot', label: 'Buy land', match: { purpose: 'SALE', type: 'Plot' } },
   { to: '/plans', label: 'Plans', match: null },
+  { to: '/demo', label: 'Demo', match: null },
 ];
 
 const workspacePaths = ['/dashboard', '/admin', '/list-property'];
@@ -106,13 +107,13 @@ function Header() {
     <header className="sticky top-0 z-40 border-b border-line/80 bg-white/90 backdrop-blur-md supports-[backdrop-filter]:bg-white/80">
       <div className="container-x flex h-[var(--header-height)] items-center justify-between gap-4">
         <Link to="/" aria-label="Vilha home" className="shrink-0"><Brand /></Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="hidden items-center lg:flex xl:gap-1" aria-label="Main">
           {navLinks.map((link) => (
             <Link
               key={link.label}
               to={link.to}
               aria-current={isActive(link) ? 'page' : undefined}
-              className="rounded-xl px-3.5 py-2 text-[15px] font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink aria-[current=page]:text-ink aria-[current=page]:bg-canvas"
+              className="whitespace-nowrap rounded-xl px-2.5 py-2 text-[15px] font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink aria-[current=page]:text-ink aria-[current=page]:bg-canvas xl:px-3.5"
             >{link.label}</Link>
           ))}
         </nav>

@@ -1,9 +1,11 @@
--- Removes every SAMPLE listing (ids starting with "sample-") and the sample owner account.
--- Production: npx wrangler d1 execute vilha-production --remote --env production --config apps/api/wrangler.toml --file scripts/sample-data/remove-samples.sql
-DELETE FROM enquiries WHERE property_id LIKE 'sample-%' OR owner_uid = 'sample-owner';
-DELETE FROM property_image_data WHERE image_id IN (SELECT id FROM property_images WHERE property_id LIKE 'sample-%');
-DELETE FROM property_images WHERE property_id LIKE 'sample-%';
-DELETE FROM favourites WHERE property_id LIKE 'sample-%';
-DELETE FROM property_access_grants WHERE property_id LIKE 'sample-%';
-DELETE FROM properties WHERE id LIKE 'sample-%';
-DELETE FROM users WHERE firebase_uid = 'sample-owner';
+-- Retire generated inventory without deleting customer payment/access history.
+-- Take and verify an encrypted production backup before running this file.
+-- Only the seed script's reserved sample-* IDs are targeted. Safe to repeat.
+INSERT OR IGNORE INTO audit_logs(id,action,target_type,target_id,details_json,created_at)
+SELECT 'sample-retired-20261028-' || id,'SAMPLE_LISTING_RETIRED','property',id,
+       json_object('previousState',state,'reason','Production launch: remove demonstration inventory'),
+       strftime('%Y-%m-%dT%H:%M:%fZ','now')
+FROM properties WHERE id GLOB 'sample-*' AND state!='ARCHIVED';
+
+UPDATE properties SET state='ARCHIVED',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE id GLOB 'sample-*' AND state!='ARCHIVED';

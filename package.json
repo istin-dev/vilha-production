@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "npm@10.9.2",
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "concurrently -n web,api -c cyan,green \"npm run dev -w @vilha/web\" \"npm run dev -w @vilha/api\"",
     "build": "npm run build -w @vilha/web && npm run build -w @vilha/api",
@@ -16,6 +18,6 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
-    "wrangler": "^4.45.0"
+    "wrangler": "^4.154.0"
   }
 }

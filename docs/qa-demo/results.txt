@@ -1,0 +1,4 @@
+PASS 375px: navigation, 6 guides / 30 screens, screenshots, previous/next, zoom, progress, deep links, invalid inputs, final search and sign-in redirects; no errors or API writes.
+PASS 768px: navigation, 6 guides / 30 screens, screenshots, previous/next, zoom, progress, deep links, invalid inputs, final search and sign-in redirects; no errors or API writes.
+PASS 1024px: navigation, 6 guides / 30 screens, screenshots, previous/next, zoom, progress, deep links, invalid inputs, final search and sign-in redirects; no errors or API writes.
+PASS 1440px: navigation, 6 guides / 30 screens, screenshots, previous/next, zoom, progress, deep links, invalid inputs, final search and sign-in redirects; no errors or API writes.

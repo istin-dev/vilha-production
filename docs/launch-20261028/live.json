@@ -1,0 +1,17 @@
+{
+  "site": "https://vilha.in",
+  "api": "https://vilha-api-production.vilha-in-official.workers.dev",
+  "checks": [
+    "Public inventory contains the one non-sample listing; retired sample details, images and comparisons are unavailable; protected endpoints require sign-in; long Unicode/literal search succeeds.",
+    "PASS 375px: public pages, one non-sample property, enabled Cashfree plans, current policies, Demo help and listing sign-in redirect; no overflow, JavaScript errors or API writes.",
+    "PASS 1440px: public pages, one non-sample property, enabled Cashfree plans, current policies, Demo help and listing sign-in redirect; no overflow, JavaScript errors or API writes."
+  ],
+  "config": {
+    "paymentProvider": "CASHFREE",
+    "paymentMode": "production",
+    "paymentsEnabled": true,
+    "freePropertyCount": 0,
+    "initialPropertyCredits": 1
+  },
+  "entry": "/assets/index-DGcxFOPO.js"
+}

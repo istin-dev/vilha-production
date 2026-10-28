@@ -1,0 +1,43 @@
+{
+  "clientDate": "2026-10-28",
+  "fullCheck": {
+    "passed": true,
+    "command": "npm run check",
+    "apiTestsPassed": 131,
+    "optInIdentityTestsSkipped": 1,
+    "webTypecheck": true,
+    "apiTypecheck": true,
+    "webProductionBuild": true,
+    "workerDryRun": true
+  },
+  "cashfreeReview": {
+    "testsPassed": 22,
+    "testsFailed": 0,
+    "productionPaymentRecordsManuallyChanged": false,
+    "productionCreditBalancesChanged": false,
+    "realCashfreeCaptureVerified": false
+  },
+  "backupLibraryTestsPassed": 3,
+  "browserFixtures": {
+    "checkoutScenarios": 6,
+    "listingScenarios": 2,
+    "reliabilityScenarios": 4,
+    "widths": [
+      375,
+      1440
+    ]
+  },
+  "dependencyAdvisories": 0,
+  "production": {
+    "worker": "db17d40d-0bed-4690-8dcf-71e8694e8327",
+    "stagingWorker": "0ca90cf0-cbdb-412b-af06-afac8243b5cc",
+    "pages": "20ffce61",
+    "migration": "0023_atomic_listing_allowance.sql"
+  },
+  "source": {
+    "remote": "https://github.com/vilhainofficial-wq/vilha-production.git",
+    "accessVerified": false,
+    "pushVerified": false,
+    "reason": "Connected account istin-dev cannot access repository; Git and connector return Not Found"
+  }
+}

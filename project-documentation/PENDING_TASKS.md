@@ -1,5 +1,11 @@
 # Vilha pending tasks and prioritized handover
 
+## Current follow-up status — 28 October 2026
+
+See [production launch update](../docs/launch-20261028/README.md). The merchant reconfirmed Cashfree approval; production checkout remains enabled, with both credentials stored as Cloudflare Secrets. Thirty sample listings are archived and no longer public, with the other property, payment and credit history preserved. Listing-quota concurrency, batched photo queries, long Unicode searches, obsolete admin mutation endpoints, raw exception logging, private draft cleanup and the dependency advisory findings were addressed and tested. A clean-install quality workflow is prepared for the private repository.
+
+Still required: one client-operated successful Cashfree payment and delivery check, merchant-side key rotation, the private repository/off-device backup setup, and the remaining separately scoped security/account-policy work listed in the launch report. The dated findings below remain historical; do not treat statements about pending KYC, missing integration or vulnerable dependency counts as a fresh status check.
+
 ## Current follow-up status ? 26 October 2026
 
 See [release evidence and recovery runbook](../docs/reliability-20261026/README.md). The dated audit list below is retained for traceability; these updates take precedence:

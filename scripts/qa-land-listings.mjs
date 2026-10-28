@@ -7,7 +7,7 @@ const links=join(process.env.LOCALAPPDATA,'ms-playwright','.links');
 const core=readdirSync(links).map(n=>readFileSync(join(links,n),'utf8').trim()).find(p=>p.endsWith('playwright-core'));
 const { chromium }=await import(pathToFileURL(join(core,'index.mjs')).href);
 const base=process.env.VILHA_QA_URL||'http://127.0.0.1:5173';
-const output='docs/qa-land-listings';mkdirSync(output,{recursive:true});
+const output=process.env.VILHA_QA_OUTPUT||'docs/qa-land-listings';mkdirSync(output,{recursive:true});
 const results=[];const record=results.push.bind(results);results.push=(...items)=>{console.log(...items);return record(...items);};
 const browser=await chromium.launch({headless:true});
 const svg='<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#daeae8"/></svg>';

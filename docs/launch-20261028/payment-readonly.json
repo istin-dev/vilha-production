@@ -1,0 +1,18 @@
+{
+  "clientDate": "2026-10-28",
+  "source": "Production D1 SELECT queries only",
+  "productionPaymentMutations": false,
+  "productionCreditMutations": false,
+  "payments": [
+    { "provider": "CASHFREE", "status": "CREATED", "count": 6 },
+    { "provider": "RAZORPAY", "status": "CAPTURED", "count": 2 },
+    { "provider": "RAZORPAY", "status": "CREATED", "count": 19 },
+    { "provider": "RAZORPAY", "status": "FAILED", "count": 1 }
+  ],
+  "creditLots": 11,
+  "remainingCredits": 33,
+  "propertyUnlocks": 7,
+  "duplicatePurchaseCreditLots": 0,
+  "successfulRealCashfreePaymentVerified": false,
+  "note": "Existing Razorpay captures do not establish a successful Cashfree payment. Approval, enabled checkout and provider connectivity are separate from verified capture and delivery."
+}

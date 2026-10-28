@@ -1,0 +1,6 @@
+PASS 375px Cashfree session checkout, verified activation, balance refresh and property unlock; required saved phone flow
+PASS 375px cancelled/pending checkout grants nothing before server confirmation and can be checked again
+PASS 375px return URL checks the authenticated order without creating a payment or charging again
+PASS 1440px Cashfree session checkout, verified activation, balance refresh and property unlock; existing phone flow
+PASS 1440px cancelled/pending checkout grants nothing before server confirmation and can be checked again
+PASS 1440px return URL checks the authenticated order without creating a payment or charging again

@@ -1,6 +1,22 @@
 # Deployment and rollback
 
-## Current release: 26 October 2026
+## Current release: 28 October 2026 — Production inventory and Cashfree readiness
+
+Production Worker `db17d40d-0bed-4690-8dcf-71e8694e8327`, staging Worker `0ca90cf0-cbdb-412b-af06-afac8243b5cc`, Pages `20ffce61` (https://20ffce61.vilha.pages.dev), serving https://vilha.in with entry `/assets/index-DGcxFOPO.js`. Additive migration 0023 is applied in staging and production. Thirty sample listings were archived with audit entries; the other published listing, 11 accounts, 28 payments, seven unlocks, 33 remaining credits and 82 photos were preserved. A fresh encrypted export and isolated recovery test preceded retirement.
+
+Cashfree approval is merchant-confirmed. Production checkout remains enabled in production mode. Both credential bindings are now Cloudflare Secrets; the existing key was preserved rather than rotated. Live reconciliation checked six orders with zero provider errors. Public Terms/Refund/Delivery and static HTML now reflect active Cashfree checkout; sample-inventory messaging was removed from About. Includes atomic listing capacity, batched photo reads, long-Unicode search, legacy-admin route retirement, redacted error logging, private-draft cleanup and dependency updates. Type checks, 131 API tests (one opt-in skipped), production builds, three recovery tests and mobile/desktop checkout/listing/safety browser scenarios passed. See [launch evidence and remaining external checks](launch-20261028/README.md).
+
+Previous Pages: `3590c33a`; previous Worker source: `53d891ed-b82c-483e-b44f-a1aa04d6670b`. Migration 0023 moves allowance consumption into triggers: do not roll back to the old allowance-incrementing API unchanged, or it will double-charge listing capacity. A frontend-only rollback does not require a database restore. Keep retired samples archived and retain payment/credit history.
+
+## Earlier release: 28 October 2026 — Demo guides
+
+Published frontend Pages deployment `3590c33a` (https://3590c33a.vilha.pages.dev), serving https://vilha.in/demo with entry `/assets/index-CppOFiqp.js`. Demo appears beside Plans and provides six visual guides covering house buying, house renting, land buying and the three listing types. Includes 21 screenshots captured from the actual Vilha components, highlighted controls, progress, Previous/Next, image enlargement and existing-route Get Started links. Compact desktop navigation spacing accommodates long signed-in account names.
+
+Validation: web TypeScript/production build passed; all six guides passed at 375/768/1024/1440px, plus long-account-name header checks at 1024/1440px. Live read-only browser checks passed at 375/1440px for navigation, buying/listing guides, image loading and final search/authentication redirects without overflow or JavaScript errors. All 21 production screenshots match the build byte-for-byte. Evidence: `docs/qa-demo/live.json`, screenshots and local check reports. No API Worker deployment, database migration, payment setting change or real account/property/payment mutation was performed. Details: [Demo documentation](DEMO.md).
+
+Previous Pages deployment: `7a4a6ef5-e20c-4ad0-af57-3832d11d35b3`. A frontend-only rollback can restore that deployment; keep the existing Worker and database in place.
+
+## Release: 26 October 2026
 
 Cashfree reconciliation and upload safety are deployed: production Worker `53d891ed-b82c-483e-b44f-a1aa04d6670b`, staging `d44c2c9e-46ae-442a-990e-85bd708dbc6f`, Pages `7a4a6ef5`. Migration 0022 is applied in staging and production. Live scheduled reconciliation checked five orders without provider errors. See [release evidence and rollback](reliability-20261026/README.md). Historical checkout/provider statements below apply only to their dated releases.
 

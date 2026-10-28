@@ -15,6 +15,7 @@ const Dashboard = named(() => import('./pages/Dashboard'), 'Dashboard');
 const ListingEditor = named(() => import('./pages/ListingEditor'), 'ListingEditor');
 const Admin = named(() => import('./pages/Admin'), 'Admin');
 const Plans = named(() => import('./pages/Plans'), 'Plans');
+const Demo = named(() => import('./pages/Demo'), 'Demo');
 const Compare = named(() => import('./pages/Compare'), 'Compare');
 const Contact = named(() => import('./pages/Contact'), 'Contact');
 const Legal = named(() => import('./pages/Legal'), 'Legal');
@@ -64,6 +65,7 @@ const router = createBrowserRouter([
         { path: 'list-property', element: page(<RequireAuth><ListingEditor /></RequireAuth>) },
         { path: 'admin', element: page(<RequireAuth roles={['ADMIN']}><Admin /></RequireAuth>) },
         { path: 'plans', element: page(<Plans />) },
+        { path: 'demo', element: page(<Demo />) },
         { path: 'premium', element: <Navigate to="/plans" replace /> },
         { path: 'contact', element: page(<Contact />) },
         { path: 'about', element: page(<Legal kind="about" />) },

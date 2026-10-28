@@ -37,6 +37,7 @@ export async function ownerMutationLimits(c:C,next:Next){
 export function uploadSafetyError(error:unknown){
  const text=String(error);
  const rules=[
+  ['LISTING_QUOTA_EXCEEDED','Your listing allowance is in use. Archive a listing or choose an owner plan before adding another.',409],
   ['UPLOAD_BODY_LIMIT','This photo is too large. Choose a compressed photo up to 1.4 MB.',413],
   ['OWNER_DRAFT_SAFETY_LIMIT','Your draft limit is reached. Finish or archive an existing draft before adding another.',409],
   ['OWNER_LISTING_SAFETY_LIMIT','Your listing safety limit is reached. Archive an existing listing or contact Vilha support.',409],

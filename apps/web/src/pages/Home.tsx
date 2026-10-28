@@ -54,7 +54,7 @@ export function Home() {
 
   return (
     <>
-      {latest?.items.some((property) => property.id.startsWith('sample-')) && <div className="container-x pt-5"><Notice tone="info">Listings marked [Sample] demonstrate the website. They are not offers of real properties and do not establish availability. Paid checkout is currently unavailable.</Notice></div>}
+      {latest?.items.some((property) => property.id.startsWith('sample-')) && <div className="container-x pt-5"><Notice tone="info">Listings marked [Sample] demonstrate the website. They are not offers of real properties and do not establish availability. These examples are not genuine property offers.</Notice></div>}
       {/* Hero with guided search */}
       <section className="relative isolate overflow-hidden bg-ink">
         <picture>
@@ -189,7 +189,7 @@ export function Home() {
           <ol className="mt-10 grid gap-5 md:grid-cols-3">
             {[
               { icon: Search, title: 'Search and shortlist', copy: 'Choose house or land, pick an area and budget, and save the places you like.' },
-              { icon: BadgeIndianRupee, title: 'See full details', copy: 'Browse details free. Use credits to unlock individual properties, including additional photos and contact details.' },
+              { icon: BadgeIndianRupee, title: 'See full details', copy: 'Browse property previews free. Use credits to unlock individual properties, including additional photos and contact details.' },
               { icon: MessageCircle, title: 'Talk to the owner', copy: 'Call, WhatsApp or send an enquiry. Visit the property and check documents before you pay.' },
             ].map(({ icon: Icon, title, copy }, index) => (
               <li key={title} className="relative rounded-[22px] border border-line bg-canvas p-7">

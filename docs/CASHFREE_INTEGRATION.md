@@ -1,5 +1,9 @@
 # Cashfree integration — 21 October 2026
 
+## Current production status — 28 October 2026
+
+The merchant has reconfirmed Cashfree approval. Production checkout is enabled in production mode. Both Cashfree bindings are Cloudflare Secrets; the secret key was converted from a plain variable without changing its value. Scheduled reconciliation checked six existing orders with no provider errors. No successful Cashfree payment has yet been evidenced, and the old key still requires merchant-side rotation. The disabled-state paragraphs below are historical implementation notes. See [the production launch report](launch-20261028/README.md) for current verification and remaining external steps.
+
 Implemented hosted Cashfree v3 checkout, server-side order creation (API 2026-01-01), authenticated server reconciliation and exact-raw-body HMAC webhook verification. Browser success never grants credits. Saved real Indian mobile numbers are required before ordering; missing numbers are collected and saved through the existing profile API.
 
 Order price, credits and validity are frozen from the active server-side catalogue. Each payment grants one subscription and credit lot transactionally. Users may buy another pack while a previous pack remains active. Duplicate and concurrent notifications cannot add credits twice. Failed/dropped attempts do not prevent a later successful attempt. Refunds are deduplicated per refund reference and matched to the captured payment attempt; a full refund revokes the associated unused credit lot without deleting existing property-unlock history.

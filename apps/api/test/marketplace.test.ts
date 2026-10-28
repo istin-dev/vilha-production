@@ -33,8 +33,10 @@ import { hmacHex } from '../src/lib/security';
 let sqlite: DatabaseSync;
 let env: Env;
 let rateAllowed = true;
+let queryCount = 0;
 
 function prepared(sql: string) {
+  queryCount++;
   let values: any[] = [];
   const statement = {
     bind: (...args: any[]) => { values = args.map((v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v)); return statement; },
@@ -99,6 +101,76 @@ beforeEach(() => {
   } as Env;
 });
 afterEach(() => sqlite.close());
+
+describe('production launch safeguards', () => {
+  const listing = { title: 'Owner house for sale', description: 'Accurate house details with a private viewing address.', purpose: 'SALE', propertyType: 'House', priceMinor: 450000000, bedrooms: 2, bathrooms: 2, areaSqft: 1200, locality: 'Villupuram', address: '12 Private Street', submit: false };
+  const quota = () => sqlite.exec("UPDATE settings SET value_json='true' WHERE key='owner_listing_limit_enabled'; UPDATE settings SET value_json='1' WHERE key='owner_free_quota'");
+
+  it('serializes competing requests for the final free listing slot', async () => {
+    quota();
+    const responses = await Promise.all(Array.from({ length: 4 }, () => request('/v1/owner/properties', 'owner', 'POST', listing)));
+    expect(responses.map(r => r.status).sort()).toEqual([201, 409, 409, 409]);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM properties WHERE owner_uid='owner'").get()?.n).toBe(1);
+  });
+
+  it('charges each paid listing allowance once and rejects competing excess listings', async () => {
+    addProperty('existing');quota();
+    const time = stamp(), expires = new Date(Date.now() + 86400000).toISOString();
+    sqlite.prepare("INSERT INTO plans(id,name,description,price_minor,listing_allowance,duration_days,access_mode,created_at,updated_at) VALUES('owner-extra','Owner extra','Extra listing capacity',9900,2,1,'LISTING_ALLOWANCE',?,?)").run(time,time);
+    sqlite.prepare("INSERT INTO subscriptions(id,user_uid,plan_id,allowance_total,allowance_used,starts_at,expires_at,status,created_at,updated_at) VALUES('owner-extra-sub','owner','owner-extra',2,0,?,?,'ACTIVE',?,?)").run(time,expires,time,time);
+    const responses = await Promise.all(Array.from({ length: 4 }, () => request('/v1/owner/properties', 'owner', 'POST', listing)));
+    expect(responses.map(r => r.status).sort()).toEqual([201, 201, 409, 409]);
+    expect(sqlite.prepare("SELECT allowance_used FROM subscriptions WHERE id='owner-extra-sub'").get()?.allowance_used).toBe(2);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM properties WHERE owner_uid='owner'").get()?.n).toBe(3);
+  });
+
+  it('searches long Unicode localities and literal wildcard characters safely', async () => {
+    const locality = 'விழுப்புரம்'.repeat(5);
+    addProperty('unicode', { locality });addProperty('literal', { locality: 'Area 100%_road' });addProperty('other');
+    for (const [term, id] of [[locality, 'unicode'], ['100%_', 'literal']]) {
+      const response = await request(`/v1/properties?locality=${encodeURIComponent(term!)}`);
+      expect(response.status).toBe(200);
+      expect(((await response.json()) as any).data.items.map((p: any) => p.id)).toEqual([id]);
+    }
+  });
+
+  it('keeps a full signed-in result page within the query budget without leaking photos', async () => {
+    for (let index=0;index<24;index++) { const id=`result-${index}`;addProperty(id);addImage(`cover-${index}`,id,'PUBLISHED');addImage(`locked-${index}`,id,'PUBLISHED',1); }
+    queryCount=0;
+    const response=await request('/v1/properties?limit=24','customer');
+    expect(response.status).toBe(200);
+    const {data}=await response.json() as any;
+    expect(data.items).toHaveLength(24);
+    expect(queryCount).toBeLessThanOrEqual(15);
+    for(const property of data.items){expect(property.description).toBe('');expect(property.photos[0].locked).toBe(false);expect(property.photos[1]).toMatchObject({locked:true,url:null});}
+  });
+
+  it('retires unsafe legacy admin mutations while keeping authentication checks', async () => {
+    for(const [path,method] of [['/v1/admin/settings/max_property_images','PATCH'],['/v1/admin/plans','POST']]){
+      expect((await request(path!,'',method!,{})).status).toBe(401);
+      expect((await request(path!,'customer',method!,{})).status).toBe(403);
+      expect((await request(path!,'admin',method!,{})).status).toBe(410);
+    }
+  });
+
+  it('returns a client error for malformed JSON without changing records', async () => {
+    expect((await request('/v1/workspace/enquiries/missing','owner','PATCH','{')).status).toBe(400);
+    expect((await request('/v1/admin/users/customer/role','admin','PATCH','{')).status).toBe(400);
+  });
+
+  it('removes seeded inventory without deleting real listings or credit history', async () => {
+    addProperty('sample-house');addProperty('real-house');addImage('sample-cover','sample-house','PUBLISHED');
+    const before=sqlite.prepare('SELECT COUNT(*) n,SUM(remaining) credits FROM credit_lots').get();
+    const sql=readFileSync(new URL('../../../scripts/sample-data/remove-samples.sql',import.meta.url),'utf8');
+    sqlite.exec(sql);sqlite.exec(sql);
+    expect(sqlite.prepare("SELECT state FROM properties WHERE id='sample-house'").get()?.state).toBe('ARCHIVED');
+    expect(sqlite.prepare("SELECT state FROM properties WHERE id='real-house'").get()?.state).toBe('APPROVED');
+    expect(sqlite.prepare('SELECT COUNT(*) n,SUM(remaining) credits FROM credit_lots').get()).toEqual(before);
+    expect((await request('/v1/properties/slug-sample-house')).status).toBe(404);
+    expect((await request('/v1/images/d1/sample-cover')).status).toBe(404);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='SAMPLE_LISTING_RETIRED'").get()?.n).toBe(1);
+  });
+});
 
 describe('property credit migration',()=>{
  it.each([false,true])('preserves listing data and existing FREE labels (explicit selection: %s)',explicit=>{

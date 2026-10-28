@@ -90,6 +90,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Blocked or revoked sessions: sign out locally so the UI does not look signed in.
         setAccountError('Your session has ended or this account is restricted. Sign in again or contact support.');
         if (auth) await signOut(auth);
+      // Listing drafts can contain a private address; do not retain them after sign-out.
+      try {
+        for (let index = localStorage.length - 1; index >= 0; index--) {
+          const key = localStorage.key(index);
+          if (key?.startsWith('vilha-draft-')) localStorage.removeItem(key);
+        }
+      } catch { /* Sign-out must also work when browser storage is unavailable. */ }
       } else {
         setAccountError(error instanceof Error ? error.message : 'Could not load your account.');
       }
