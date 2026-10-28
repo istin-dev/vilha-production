@@ -1,0 +1,36 @@
+{
+  "clientDate": "2026-10-28",
+  "repository": "https://github.com/istin-dev/vilha-production",
+  "private": true,
+  "sourcePushVerified": true,
+  "initialProductionCommit": "18e372daed53eca7178ad96a90d8c6dd7b3e2aae",
+  "ciFixCommit": "58a05c8",
+  "cleanInstallVerified": true,
+  "cleanInstallAuditVulnerabilities": 0,
+  "firstCiRun": {
+    "id": 40621665405,
+    "result": "failure",
+    "reason": "Undeclared Node type dependency; corrected and pushed"
+  },
+  "correctedRemoteCiVerified": false,
+  "remoteVerificationBlocker": "Network connection timeouts followed by DNS refusal for GitHub hosts",
+  "configuredSecretNames": [
+    "VILHA_BACKUP_KEY",
+    "CLOUDFLARE_ACCOUNT_ID"
+  ],
+  "sourceBackups": {
+    "dailyScheduleUtc": "01:35",
+    "dailyScheduleIst": "07:05",
+    "retentionDays": 30,
+    "firstWorkflowRunVerified": false,
+    "automatedDispatch": "Blocked by automatic approval review; manual workflow action requested"
+  },
+  "databaseBackups": {
+    "enabled": false,
+    "variable": "DATABASE_BACKUPS_ENABLED",
+    "value": "false",
+    "tokenConfigured": false,
+    "deferredByClient": true
+  },
+  "productionPaymentOrCreditDataModified": false
+}
