@@ -65,7 +65,7 @@ describe('workspace permissions and workflows',()=>{
     expect((await request(`/v1/workspace/images/${uploaded.data.id}`,'admin')).status).toBe(200);
     expect((await request(`/v1/images/d1/${uploaded.data.id}`,'')).status).toBe(404);
     await request(`/v1/owner/properties/${data.id}`,'owner','PUT',{...listing,submit:true});
-    expect((await request(`/v1/admin/properties/${data.id}/review`,'admin','POST',{decision:'APPROVE'})).status).toBe(200);
+    expect((await request(`/v1/admin/properties/${data.id}/review`,'admin','POST',{decision:'APPROVE',revision:Number(sqlite.prepare('SELECT revision FROM properties WHERE id=?').get(data.id)?.revision)})).status).toBe(200);
     const published=await request(`/v1/images/d1/${uploaded.data.id}`,'');expect(published.status).toBe(200);expect(published.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
   });
   it('allows plan edits while keeping Free Explorer free',async()=>{

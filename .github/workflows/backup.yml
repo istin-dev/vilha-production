@@ -31,6 +31,14 @@ jobs:
         env:
           VILHA_BACKUP_KEY: ${{ secrets.VILHA_BACKUP_KEY }}
         run: node scripts/backup/backup-git.mjs --output "${{ runner.temp }}/vilha-source"
+      - name: Rehearse independent decryption and offline source restore
+        env:
+          VILHA_BACKUP_KEY: ${{ secrets.VILHA_BACKUP_KEY }}
+        shell: bash
+        run: |
+          for manifest in "${{ runner.temp }}"/vilha-source/*.manifest.json; do
+            node scripts/backup/verify-git-backup.mjs --backup "${manifest%.manifest.json}.backup.enc" --manifest "$manifest"
+          done
       - name: Store encrypted source backup
         uses: actions/upload-artifact@v4
         with:
@@ -42,7 +50,7 @@ jobs:
             ${{ runner.temp }}/vilha-source/*.manifest.json
   database:
     name: Encrypted production database backup
-    if: github.ref == 'refs/heads/main' && vars.DATABASE_BACKUPS_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -13,7 +13,7 @@ import { AMENITIES, area, availableLabel, date, depositLabel, distanceLabel, fac
 import { photoCategoryLabel } from '../lib/photoCategories';
 import { usePageMeta } from '../lib/hooks';
 
-type Listing = { id: string; slug: string; title: string; locality: string; state: string; purpose: string; property_type: string; price_minor: number; area_sqft: number; owner_name: string; owner_email: string; photo_count: number; free_preview?: number; credit_cost?:number; updated_at: string; created_at: string };
+type Listing = { revision: number; id: string; slug: string; title: string; locality: string; state: string; purpose: string; property_type: string; price_minor: number; area_sqft: number; owner_name: string; owner_email: string; photo_count: number; free_preview?: number; credit_cost?:number; updated_at: string; created_at: string };
 type ListingDetail = Listing & { description: string; private_address: string; private_latitude?:number|null; private_longitude?:number|null; owner_phone: string | null; bedrooms: number | null; bathrooms: number | null; furnishing: string | null; facing: string | null; open_sides: string[] | null; rejection_reason: string | null;
   property_age: string | null; floor_number: number | null; parking: string | null; amenities: string[] | null; available_from: string | null; deposit_minor: number | null;
   tenant_preference: string | null; pets_allowed: number | null; nearby: Record<string, number> | null; images: { id: string; status: string; width?: number | null; height?: number | null; category?: string; free_visible?: number | null }[] };
@@ -23,7 +23,7 @@ type NewPlan = { audience: 'CUSTOMER' | 'OWNER' };
 type Payment = { provider?:'CASHFREE'|'RAZORPAY';provider_order_id?:string;provider_payment_id?:string|null;refunded_minor?:number;id: string; email: string; plan_name: string; amount_minor: number; status: string; razorpay_order_id: string; razorpay_payment_id: string | null; created_at: string };
 type Subscription = { id: string; email: string; plan_name: string; status: string; starts_at: string; expires_at: string };
 type ActivityRow = { id: string; action: string; target_type: string; target_id: string; actor_email: string | null; created_at: string };
-type Message = { id: string; name: string; email: string; phone: string | null; topic: string; message: string; status: string; created_at: string };
+type Message = { retention_hold?:number; id: string; name: string; email: string; phone: string | null; topic: string; message: string; status: string; created_at: string };
 type Settings = Record<string, string | number | boolean>;
 
 type Data = { listings: Listing[]; users: Member[]; plans: Plan[]; payments: Payment[]; subscriptions: Subscription[]; activity: ActivityRow[]; messages: Message[]; settings: Settings };
@@ -127,7 +127,7 @@ export function Admin() {
   const listingAction = async (action: 'publish' | 'return' | 'archive' | 'restore', reason = '') => {
     if (!detail) return;
     const ok = action === 'publish'
-      ? await perform(`/v1/admin/properties/${detail.id}/review`, 'POST', { decision: 'APPROVE' }, `“${detail.title}” is now published.`)
+      ? await perform(`/v1/admin/properties/${detail.id}/review`, 'POST', { decision: 'APPROVE', revision: detail.revision }, `“${detail.title}” is now published.`)
       : await perform(`/v1/manage/listings/${detail.id}`, 'PATCH', { action, reason }, action === 'return' ? 'Listing returned to the owner with your note.' : action === 'archive' ? 'Listing archived.' : 'Listing restored to the review queue.');
     if (ok) {
       setDetail(null);
@@ -306,6 +306,7 @@ export function Admin() {
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusBadge value={m.status} />
+                      <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => perform(`/v1/manage/messages/${m.id}`, 'PATCH', { retentionHold: !m.retention_hold }, m.retention_hold ? 'Retention hold removed.' : 'Message retained for dispute or evidence.')}>{m.retention_hold ? 'Remove retention hold' : 'Keep for dispute'}</button>
                       <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => perform(`/v1/manage/messages/${m.id}`, 'PATCH', { status: m.status === 'NEW' ? 'HANDLED' : 'NEW' }, 'Message updated.')}>
                         {m.status === 'NEW' ? 'Mark handled' : 'Mark new'}
                       </button>
@@ -540,6 +541,7 @@ function PlanEditor({ plan, busy, onClose, onSave }: { plan: Plan | NewPlan; bus
 
 function SettingsForm({ settings, busy, onSave }: { settings: Settings; busy: boolean; onSave: (values: Settings) => Promise<boolean> }) {
   const initial = useMemo(() => ({
+    contact_retention_days:String(settings.contact_retention_days??365),
     district: String(settings.district ?? ''),
     initial_property_credits:String(settings.initial_property_credits??4),
     free_photo_count:String(Math.max(1,Number(settings.free_photo_count??1))),
@@ -558,7 +560,7 @@ function SettingsForm({ settings, busy, onSave }: { settings: Settings; busy: bo
   const save = (e: FormEvent) => {
     e.preventDefault();
     void onSave({
-      initial_property_credits:Number(form.initial_property_credits),free_photo_count:Number(form.free_photo_count),district: form.district.trim(), max_property_images: Number(form.max_property_images),
+      contact_retention_days:Number(form.contact_retention_days),initial_property_credits:Number(form.initial_property_credits),free_photo_count:Number(form.free_photo_count),district: form.district.trim(), max_property_images: Number(form.max_property_images),
       max_owner_drafts:Number(form.max_owner_drafts),max_owner_listings:Number(form.max_owner_listings),
       max_owner_upload_bytes:Math.round(Number(form.max_owner_upload_mb)*1000000),max_total_upload_bytes:Math.round(Number(form.max_total_upload_mb)*1000000),
       owner_listing_limit_enabled: form.owner_listing_limit_enabled, owner_free_quota: Number(form.owner_free_quota), public_cover_photo: form.public_cover_photo,
@@ -568,6 +570,7 @@ function SettingsForm({ settings, busy, onSave }: { settings: Settings; busy: bo
     <form className="panel max-w-3xl space-y-8" onSubmit={save}>
       <section>
         <h2 className="text-lg font-bold">Marketplace</h2>
+        <label className="mt-4 block"><span className="label">Support message retention (days)</span><input className="field" type="number" min={30} max={3650} required value={form.contact_retention_days} onChange={e=>setForm({...form,contact_retention_days:e.target.value})}/><span className="help">Default 365 days since last update. Messages marked Keep for dispute are retained until the hold is removed.</span></label>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           <label><span className="label">District</span><input className="field" required value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} /><span className="help">Shown across the site and stamped on new listings.</span></label>
           <label><span className="label">Photos per listing</span><input className="field" required type="number" min={1} max={10} value={form.max_property_images} onChange={(e) => setForm({ ...form, max_property_images: e.target.value })} /><span className="help">Maximum photos an owner can upload (1–10).</span></label>

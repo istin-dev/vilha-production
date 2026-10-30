@@ -55,7 +55,7 @@ export type Property = LandDetails & {
 
 export type SearchResult = { items: Property[]; total: number; page: number; limit: number; district: string };
 
-export type UserProfile = { uid: string; name: string; email: string; role: Role; phone?: string; listingRestricted?: boolean };
+export type UserProfile = { uid: string; name: string; email: string; role: Role; phone?: string; listingRestricted?: boolean; emailVerified?:boolean; mfaAuthenticated?:boolean; adminMfaRequired?:boolean; adminRecentAuth?:boolean };
 
 export type SiteConfig = {
   district: string;

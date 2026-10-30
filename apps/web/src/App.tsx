@@ -13,6 +13,7 @@ const PropertyDetail = named(() => import('./pages/PropertyDetail'), 'PropertyDe
 const AuthPage = named(() => import('./pages/AuthPage'), 'AuthPage');
 const Dashboard = named(() => import('./pages/Dashboard'), 'Dashboard');
 const ListingEditor = named(() => import('./pages/ListingEditor'), 'ListingEditor');
+const AccountSecurity = named(() => import('./pages/AccountSecurity'), 'AccountSecurity');
 const Admin = named(() => import('./pages/Admin'), 'Admin');
 const Plans = named(() => import('./pages/Plans'), 'Plans');
 const Demo = named(() => import('./pages/Demo'), 'Demo');
@@ -63,6 +64,7 @@ const router = createBrowserRouter([
         { path: 'reset-password', element: page(<AuthPage mode="reset" />) },
         { path: 'dashboard', element: page(<RequireAuth><Dashboard /></RequireAuth>) },
         { path: 'list-property', element: page(<RequireAuth><ListingEditor /></RequireAuth>) },
+        { path: 'account-security', element: page(<RequireAuth><AccountSecurity /></RequireAuth>) },
         { path: 'admin', element: page(<RequireAuth roles={['ADMIN']}><Admin /></RequireAuth>) },
         { path: 'plans', element: page(<Plans />) },
         { path: 'demo', element: page(<Demo />) },

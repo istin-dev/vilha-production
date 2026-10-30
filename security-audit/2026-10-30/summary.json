@@ -1,0 +1,28 @@
+{
+  "clientDate": "2026-10-30",
+  "auditedHead": "def2c6511f054e0191119cb55a0945aca2ac5af9",
+  "newTests": 12,
+  "defensiveTests": 5,
+  "vulnerableBehaviorReproductions": 7,
+  "testFailuresFinal": 0,
+  "findingSeverityCounts": {
+    "Critical": 0,
+    "High": 1,
+    "Medium": 6,
+    "Low": 6
+  },
+  "findings": 13,
+  "priorCiApiTestsPassed": 131,
+  "priorOptInIdentityTestsSkipped": 1,
+  "fullSuiteRepeated": false,
+  "sourceDiffSinceVerifiedCi": [],
+  "sourceHashesChangedDuringAudit": [],
+  "reportLinksMissing": [],
+  "dependencyAdvisories": 0,
+  "productionHttpTestsSent": 0,
+  "productionDataModified": false,
+  "applicationFilesModified": false,
+  "securityFixesImplemented": false,
+  "deploymentsPerformed": false,
+  "scopeLimits": "Provider/edge/dashboard settings are not verified current; historical checks are dated. Pattern history scan excludes binaries and local Codex checkpoint trees."
+}

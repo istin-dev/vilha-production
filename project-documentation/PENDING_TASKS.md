@@ -1,5 +1,16 @@
 # Vilha pending tasks and prioritized handover
 
+## Security release deployed - 30 October 2026
+
+The client confirmed TOTP enablement. Worker `c6aa713a-a5db-4619-bad3-a48eb9e0fb80`, Pages `1f4aa4ea`, and migration 0024 are deployed. [SECURITY.md](../docs/SECURITY.md) and [release checks](../docs/security-remediation-20261030/production-release.json) take precedence over older local-only entries below. Remaining: client authenticated MFA/enrollment/recovery acceptance, dedicated D1 backup token/first off-device job and alerts, High Cashfree credential rotation, real paid delivery acceptance, and review/release of legacy support retention holds. Records and balances were preserved.
+
+## Security fixes prepared locally - 30 October 2026
+
+Read [security remediation](../docs/security-remediation-20261030/README.md) and [setup requirements](../docs/security-remediation-20261030/SETUP_STEPS.md) before further work. The user authorized Medium/Low fixes; current working changes include verified-email enforcement, admin Firebase second-factor/recent-auth checks, Account security/TOTP UI, revision-bound transactional approval, shared workspace restrictions, bounded object-JSON/webhook parsing, private-draft cleanup, upload and legacy-response metadata filtering, safe profile-conflict errors, support privacy/retention holds (migration 0024), and retryable legacy webhook handling. Production always enforces email/admin MFA regardless of false flags. Do not weaken these guards to make synthetic tests pass.
+
+157 API tests passed (one opt-in identity test skipped), three backup tests and 23 browser checks passed. No production migration or deployment occurred. Firebase TOTP/Identity Platform activation, backup-token configuration and first off-device D1 run remain pending; the client asked for setup steps. Profile recovery is manual with identity verification; never auto-merge on email alone. High Cashfree credential rotation and real payment delivery acceptance remain open. Older audit/launch entries below are dated history, not current fix or deployment status.
+
+
 ## Current follow-up status — 28 October 2026
 
 See [production launch update](../docs/launch-20261028/README.md). The merchant reconfirmed Cashfree approval; production checkout remains enabled, with both credentials stored as Cloudflare Secrets. Thirty sample listings are archived and no longer public, with the other property, payment and credit history preserved. Listing-quota concurrency, batched photo queries, long Unicode searches, obsolete admin mutation endpoints, raw exception logging, private draft cleanup and the dependency advisory findings were addressed and tested. A clean-install quality workflow is prepared for the private repository.

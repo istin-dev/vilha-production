@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-30",
+  "site": "https://vilha.in",
+  "workerVersion": "c6aa713a-a5db-4619-bad3-a48eb9e0fb80",
+  "pagesDeployment": "1f4aa4ea",
+  "entry": "/assets/index-Di99K01x.js",
+  "health": "ok",
+  "protectedRoutes": {
+    "/v1/manage/settings": "401",
+    "/v1/manage/users": "401",
+    "/v1/payments/unknown/status": "401"
+  },
+  "publicListings": 1,
+  "publicPrivateFieldLeak": false,
+  "config": {
+    "paymentProvider": "CASHFREE",
+    "paymentMode": "production",
+    "paymentsEnabled": true,
+    "initialPropertyCredits": 1,
+    "freePropertyCount": 0
+  },
+  "frontendMatchesValidatedBuild": true,
+  "firebaseTotpEnabled": "Confirmed by client; real authenticated enrollment not independently exercised"
+}

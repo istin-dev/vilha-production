@@ -24,6 +24,8 @@ export type Env = {
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_BOOTSTRAP_TOKEN?: string;
   BACKUP_BUCKET?: R2Bucket;
+  REQUIRE_VERIFIED_EMAIL?: string;
+  REQUIRE_ADMIN_MFA?: string;
 };
-export type AuthUser = { uid:string; email:string; name:string; role:Role; authTime:number };
+export type AuthUser = { uid:string; email:string; name:string; role:Role; authTime:number; emailVerified?:boolean; mfaAuthenticated?:boolean };
 export type Variables = { user: AuthUser; requestId:string };

@@ -1,3 +1,4 @@
+import {Notice} from './ui';
 import { NavigationScroll } from './NavigationScroll';
 import { Building2, ChevronDown, Eye, Heart, LayoutDashboard, LogOut, Mail, Menu, Plus, ShieldCheck, Ticket, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -68,6 +69,7 @@ function AccountMenu() {
             {isOwner && <MenuLink to="/dashboard?tab=listings" icon={Building2} label="My listings" />}
             <MenuLink to="/dashboard?tab=enquiries" icon={Mail} label="Enquiries" />
             <MenuLink to="/dashboard?tab=access" icon={Ticket} label="My plan" />
+            <MenuLink to="/account-security" icon={ShieldCheck} label="Account security" />
             <MenuLink to="/dashboard?tab=profile" icon={UserRound} label="Profile" />
             {profile?.role === 'ADMIN' && <MenuLink to="/admin" icon={ShieldCheck} label="Admin console" />}
           </div>
@@ -215,12 +217,14 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
 }
 
 export function Layout() {
+  const {profile}=useAuth();
   const location = useLocation();
   const isWorkspace = workspacePaths.some((path) => location.pathname.startsWith(path));
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="skip-link sr-only-focusable">Skip to content</a>
       <Header />
+      {location.pathname!=='/account-security'&&(profile?.emailVerified===false||profile?.adminMfaRequired&&!profile.mfaAuthenticated)&&<div className="container-x py-3"><Notice tone="warning">{profile.emailVerified===false?'Verify your email to list properties, unlock contacts and purchase credits.':'Complete administrator two-step verification.'} <Link className="link" to="/account-security">Open Account security</Link></Notice></div>}
       <main id="main" className="flex-1">
         <Outlet />
       </main>

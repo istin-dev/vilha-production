@@ -310,7 +310,7 @@ describe('property credit unlocking',()=>{
   expect(sqlite.prepare('SELECT SUM(amount) n FROM property_credit_spends').get()?.n).toBe(1);
  });
  it('protects every property photo and enquiry independently, even for another property of the same owner',async()=>{
-  for(const key of ['a','b']){addProperty(key);addImage(`cover-${key}`,key,'PUBLISHED',0);addImage(`photo-${key}`,key,'PUBLISHED',1);sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run(`photo-${key}`,new Uint8Array([1,2,3]),stamp());sqlite.prepare('UPDATE property_images SET free_visible=0 WHERE id=?').run(`photo-${key}`);}
+  for(const key of ['a','b']){addProperty(key);addImage(`cover-${key}`,key,'PUBLISHED',0);addImage(`photo-${key}`,key,'PUBLISHED',1);sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run(`photo-${key}`,new Uint8Array(readFileSync(new URL('./fixtures/photo-800x600.jpg',import.meta.url))),stamp());sqlite.prepare('UPDATE property_images SET free_visible=0 WHERE id=?').run(`photo-${key}`);}
   expect((await request('/v1/images/d1/photo-a','customer')).status).toBe(403);
   await request('/v1/properties/a/unlock','customer','POST');
   expect((await request('/v1/images/d1/photo-a','customer')).status).toBe(200);
@@ -808,7 +808,7 @@ describe('admin property access locks',()=>{
   expect((await request('/v1/manage/unlocks?status=BAD','admin')).status).toBe(400);
  });
  it('locks only the selected pair without refund, keeps its cover and blocks additional photos and contacts',async()=>{
-  addProperty('a');addProperty('b');addImage('cover','a','PUBLISHED');addImage('extra','a','PUBLISHED',1);sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run('cover',new Uint8Array([1,2,3]),stamp());
+  addProperty('a');addProperty('b');addImage('cover','a','PUBLISHED');addImage('extra','a','PUBLISHED',1);sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run('cover',new Uint8Array(readFileSync(new URL('./fixtures/photo-800x600.jpg',import.meta.url))),stamp());
   await unlock();await unlock('b');await unlock('a','admin');expect(await balance()).toBe(2);
   expect((await lock()).status).toBe(200);expect((await (await lock()).json() as any).data).toMatchObject({duplicate:true,creditsRefunded:0});expect(await balance()).toBe(2);
   const a=await data('/v1/properties/slug-a');expect(a).toMatchObject({unlocked:false,adminLocked:true});expect(a.ownerPhone).toBeUndefined();expect(a.photos[0]).toMatchObject({id:'cover',locked:false});expect(a.photos[1]).toMatchObject({id:'extra',locked:true,url:null});
@@ -836,7 +836,7 @@ describe('admin property access locks',()=>{
   expect(sqlite.prepare("SELECT remaining FROM credit_lots WHERE id='paid'").get()?.remaining).toBe(0);expect(sqlite.prepare('SELECT COUNT(*) n FROM property_reunlock_spends').get()?.n).toBe(2);
  });
  it('preserves FREE labels while requiring explicit free re-unlock after an admin lock',async()=>{
-  addProperty('a');sqlite.prepare("UPDATE properties SET free_preview=1 WHERE id='a'").run();addImage('free-photo','a','PUBLISHED');sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run('free-photo',new Uint8Array([1,2,3]),stamp());
+  addProperty('a');sqlite.prepare("UPDATE properties SET free_preview=1 WHERE id='a'").run();addImage('free-photo','a','PUBLISHED');sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run('free-photo',new Uint8Array(readFileSync(new URL('./fixtures/photo-800x600.jpg',import.meta.url))),stamp());
   await unlock();await lock();expect((await data('/v1/properties/slug-a'))).toMatchObject({isFree:true,creditCost:0,unlocked:false,adminLocked:true});expect((await request('/v1/images/d1/free-photo','customer')).status).toBe(200);
   expect((await (await unlock()).json() as any).data).toMatchObject({creditsCharged:0,unlocked:true});expect(await balance()).toBe(4);expect((await request('/v1/images/d1/free-photo','customer')).status).toBe(200);
  });
@@ -849,7 +849,7 @@ describe('cover visibility, admin restoration and user unlocked properties',()=>
  const change=(action:string,version=1,actor='admin')=>request(`/v1/manage/users/customer/unlocks/a/${action}`,actor,'POST',{version});
  it('always serves the first published image, while re-locking every additional image across browsing APIs',async()=>{
   addProperty('a');addImage('staged','a','STAGED');
-  for(const [id,order] of [['cover',1],['extra',2]] as const){addImage(id,'a','PUBLISHED',order);sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run(id,new Uint8Array([1,2,3]),stamp());}
+  for(const [id,order] of [['cover',1],['extra',2]] as const){addImage(id,'a','PUBLISHED',order);sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run(id,new Uint8Array(readFileSync(new URL('./fixtures/photo-800x600.jpg',import.meta.url))),stamp());}
   sqlite.exec("UPDATE property_images SET free_visible=CASE WHEN id='cover' THEN 0 ELSE 1 END;UPDATE settings SET value_json='false' WHERE key='public_cover_photo';UPDATE settings SET value_json='0' WHERE key='free_photo_count';");
   for(const uid of ['', 'customer'])expect((await request('/v1/images/d1/cover',uid)).status).toBe(200);
   await unlock('a');await change('lock');await request('/v1/favourites/a','customer','POST');

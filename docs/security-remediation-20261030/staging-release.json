@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-30",
+  "workerVersion": "6604a3d9-11ee-44c7-9961-8ac0178adce8",
+  "migration": "0024_contact_privacy.sql",
+  "checks": {
+    "health": 200,
+    "cashfreeDisabledOnStaging": true,
+    "adminRequiresAuth": 401,
+    "nullBodyRejected": 400,
+    "oversizedBodyRejected": 413
+  },
+  "authenticatedIdentityTests": "Local fixture evidence only; no real provider identity created"
+}

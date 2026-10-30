@@ -35,7 +35,7 @@ const rich={...listing,landType:'AGRICULTURAL',roadAccess:'PRIVATE_ROAD',roadWid
 async function create(body:any=rich){const response=await request('/v1/owner/properties','owner','POST',body);expect(response.status).toBe(201);return ((await response.json()) as any).data.id as string;}
 const jpeg=new Uint8Array([255,216,255,224,0,16,74,70,73,70,0,1,1,0,0,1,0,1,0,0,255,192,0,17,8,2,88,3,32,3,1,34,0,2,17,1,3,17,1,255,217]);
 function upload(id:string,category:string){return worker.fetch(new Request(`https://test.local/v1/owner/properties/${id}/images?category=${category}`,{method:'POST',headers:{'x-test-user':'owner','content-type':'image/jpeg'},body:jpeg}),env,{} as ExecutionContext);}
-async function publish(id:string,body:any=rich){expect((await request(`/v1/owner/properties/${id}`,'owner','PUT',{...body,submit:true})).status).toBe(200);expect((await request(`/v1/admin/properties/${id}/review`,'admin','POST',{decision:'APPROVE'})).status).toBe(200);}
+async function publish(id:string,body:any=rich){expect((await request(`/v1/owner/properties/${id}`,'owner','PUT',{...body,submit:true})).status).toBe(200);expect((await request(`/v1/admin/properties/${id}/review`,'admin','POST',{decision:'APPROVE',revision:Number(sqlite.prepare('SELECT revision FROM properties WHERE id=?').get(id)?.revision)})).status).toBe(200);}
 describe('land listing details and type-specific photos',()=>{
  it('migrates existing rows without changing values, free flags, photo order or credits',()=>{
   const old=new DatabaseSync(':memory:');try{const migrations=new URL('../../../migrations/',import.meta.url);for(const file of readdirSync(migrations).filter(f=>f.endsWith('.sql')&&f<'0020').sort())old.exec(readFileSync(new URL(file,migrations),'utf8'));

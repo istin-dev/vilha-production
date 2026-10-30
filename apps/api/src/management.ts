@@ -1,6 +1,8 @@
+import {privateImageResponse} from './lib/imageMetadata';
 import { deleteFirebaseUser, firebaseAdminConfigured } from './lib/firebaseAdmin';
 import {runCashfreeMaintenance} from './lib/cashfree';
-import {rateLimit} from './lib/security';
+import {rateLimit,listingMutationGuard} from './lib/security';
+import {ownerMutationLimits} from './lib/uploadLimits';
 import { Hono } from 'hono';
 import type { Env, Variables } from './types';
 import { authenticate, requireRole, now, id, sha256 } from './lib/security';
@@ -10,6 +12,7 @@ import { decodeAmenities, decodeNearby, decodeOpenSides } from './lib/db';
 export const management=new Hono<{Bindings:Env;Variables:Variables}>();
 management.use('/v1/manage/*',authenticate,requireRole('ADMIN'));
 management.use('/v1/workspace/*',authenticate);
+management.use('/v1/workspace/listings/*',listingMutationGuard,ownerMutationLimits);
 management.use('/v1/manage/users/:uid/*',async(c,next)=>{
  if(c.req.method==='DELETE'){await next();return;}
  if(await c.env.DB.prepare('SELECT 1 FROM account_deletions WHERE user_uid=?').bind(c.req.param('uid')).first())return c.json({error:{message:'This account is being deleted or has been deleted.'}},409);
@@ -109,7 +112,7 @@ management.get('/v1/manage/activity',async c=>{const rows=await c.env.DB.prepare
 management.get('/v1/manage/settings',async c=>{const rows=await c.env.DB.prepare("SELECT key,value_json FROM settings WHERE key NOT IN ('free_owner_contact_limit','intro_validity_days','customer_free_unlocks')").all<{key:string;value_json:string}>();return c.json({data:Object.fromEntries(rows.results.map(r=>[r.key,JSON.parse(r.value_json)]))})});
 management.patch('/v1/manage/settings',async c=>{
   const body=await c.req.json<Record<string,unknown>>().catch(()=>null);if(!body)return c.json({error:{message:'Invalid settings'}},400);
-  const ranges:Record<string,[number,number]>={max_owner_drafts:[1,1000],max_owner_listings:[1,10000],max_owner_upload_bytes:[1400000,8000000000],max_total_upload_bytes:[1400000,1000000000000],initial_property_credits:[0,1000],owner_free_quota:[1,1000],free_photo_count:[0,10],max_property_images:[1,10]};
+  const ranges:Record<string,[number,number]>={contact_retention_days:[30,3650],max_owner_drafts:[1,1000],max_owner_listings:[1,10000],max_owner_upload_bytes:[1400000,8000000000],max_total_upload_bytes:[1400000,1000000000000],initial_property_credits:[0,1000],owner_free_quota:[1,1000],free_photo_count:[0,10],max_property_images:[1,10]};
   for(const [key,value] of Object.entries(body)){if(key==='public_cover_photo'||key==='owner_listing_limit_enabled'){if(typeof value!=='boolean')return c.json({error:{message:`Invalid value for ${key}.`}},400)}else if(key==='district'){if(typeof value!=='string'||value.trim().length<2||value.length>100)return c.json({error:{message:'Enter a valid district name.'}},400)}else if(!Object.hasOwn(ranges,key)||!ranges[key]||typeof value!=='number'||!Number.isInteger(value)||value<ranges[key][0]||value>ranges[key][1])return c.json({error:{message:`Invalid value for ${key}.`}},400)}
   const stamp=now();try{await c.env.DB.batch([...Object.entries(body).map(([key,value])=>c.env.DB.prepare('INSERT INTO settings(key,value_json,updated_by_uid,updated_at) VALUES(?,?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_by_uid=excluded.updated_by_uid,updated_at=excluded.updated_at').bind(key,JSON.stringify(typeof value==='string'?value.trim():value),c.get('user').uid,stamp)),c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'SETTINGS_UPDATED','settings','marketplace',?,?)").bind(id(),c.get('user').uid,JSON.stringify(body),stamp)]);}catch(error){throw error}return c.json({data:{updated:true}});
 });
@@ -137,7 +140,7 @@ management.get('/v1/workspace/listings/:id',async c=>{
 management.get('/v1/workspace/images/:id',async c=>{
   const user=c.get('user');const row=await c.env.DB.prepare("SELECT d.data,i.content_type,i.staging_key,i.public_key FROM property_images i JOIN properties p ON p.id=i.property_id LEFT JOIN property_image_data d ON d.image_id=i.id WHERE i.id=? AND i.status!='DELETED' AND (p.owner_uid=? OR ?=1)").bind(c.req.param('id'),user.uid,user.role==='ADMIN'?1:0).first<any>();if(!row)return c.json({error:{message:'Photo not found'}},404);
   const headers={'content-type':row.content_type,'cache-control':'private, no-store','x-content-type-options':'nosniff'};
-  if(row.data)return new Response(new Uint8Array(row.data),{headers});if(c.env.PHOTOS){const object=await c.env.PHOTOS.get(row.public_key||row.staging_key);if(object)return new Response(object.body,{headers})}return c.json({error:{message:'Photo unavailable'}},404);
+  if(row.data)return privateImageResponse(new Uint8Array(row.data),row.content_type);if(c.env.PHOTOS){const object=await c.env.PHOTOS.get(row.public_key||row.staging_key);if(object)return new Response(object.body,{headers})}return c.json({error:{message:'Photo unavailable'}},404);
 });
 management.delete('/v1/workspace/listings/:id/images/:imageId',async c=>{
   const user=c.get('user');const row=await c.env.DB.prepare("SELECT id FROM properties WHERE id=? AND owner_uid=? AND state IN ('DRAFT','REJECTED')").bind(c.req.param('id'),user.uid).first();if(!row)return c.json({error:{message:'Save the listing as a draft before changing photos.'}},409);
@@ -146,8 +149,15 @@ management.delete('/v1/workspace/listings/:id/images/:imageId',async c=>{
 management.get('/v1/workspace/enquiries',async c=>{const u=c.get('user');const rows=await c.env.DB.prepare('SELECT e.*,p.title,p.slug,cu.display_name customer_name,ou.display_name owner_name FROM enquiries e JOIN properties p ON p.id=e.property_id JOIN users cu ON cu.firebase_uid=e.customer_uid JOIN users ou ON ou.firebase_uid=e.owner_uid WHERE e.customer_uid=? OR e.owner_uid=? ORDER BY e.updated_at DESC LIMIT 100').bind(u.uid,u.uid).all();return c.json({data:rows.results})});
 management.patch('/v1/workspace/enquiries/:id',async c=>{const body=await c.req.json<{status?:string}>();if(!['OPEN','REPLIED','CLOSED'].includes(body.status||''))return c.json({error:{message:'Invalid status'}},400);const result=await c.env.DB.prepare('UPDATE enquiries SET status=?,updated_at=? WHERE id=? AND owner_uid=?').bind(body.status,now(),c.req.param('id'),c.get('user').uid).run();if(!result.meta.changes)return c.json({error:{message:'Enquiry not found'}},404);return c.json({data:{updated:true}})});
 management.get('/v1/workspace/unlocked',async c=>{const rows=await c.env.DB.prepare("SELECT p.id,p.title,p.slug,p.locality,p.property_type,p.price_minor,g.created_at FROM property_unlocks g JOIN properties p ON p.id=g.property_id WHERE g.user_uid=? AND g.locked_at IS NULL AND p.state='APPROVED' ORDER BY g.created_at DESC").bind(c.get('user').uid).all();return c.json({data:rows.results})});
-management.get('/v1/manage/messages',async c=>{const rows=await c.env.DB.prepare('SELECT id,name,email,phone,topic,message,status,created_at FROM contact_messages ORDER BY status=\'HANDLED\',created_at DESC LIMIT 200').all();return c.json({data:rows.results})});
-management.patch('/v1/manage/messages/:id',async c=>{const body=await c.req.json<{status?:string}>().catch(()=>({status:''}));if(!['NEW','HANDLED'].includes(body.status||''))return c.json({error:{message:'Invalid status'}},400);const stamp=now();const result=await c.env.DB.prepare('UPDATE contact_messages SET status=?,updated_at=? WHERE id=?').bind(body.status,stamp,c.req.param('id')).run();if(!result.meta.changes)return c.json({error:{message:'Message not found'}},404);await c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,created_at) VALUES(?,?,'CONTACT_MESSAGE_UPDATED','contact_message',?,?)").bind(id(),c.get('user').uid,c.req.param('id'),stamp).run();return c.json({data:{updated:true}})});
+management.get('/v1/manage/messages',async c=>{const rows=await c.env.DB.prepare('SELECT id,name,email,phone,topic,message,status,retention_hold,created_at FROM contact_messages ORDER BY status=\'HANDLED\',created_at DESC LIMIT 200').all();return c.json({data:rows.results})});
+management.patch('/v1/manage/messages/:id',async c=>{
+ const body=await c.req.json<{status?:string;retentionHold?:boolean}>();
+ if(body.status!==undefined&&!['NEW','HANDLED'].includes(body.status)||body.retentionHold!==undefined&&typeof body.retentionHold!=='boolean'||body.status===undefined&&body.retentionHold===undefined)return c.json({error:{message:'Choose a valid message status or retention hold.'}},400);
+ const stamp=now(),result=await c.env.DB.prepare('UPDATE contact_messages SET status=COALESCE(?,status),retention_hold=COALESCE(?,retention_hold),updated_at=? WHERE id=?').bind(body.status??null,body.retentionHold===undefined?null:body.retentionHold?1:0,stamp,c.req.param('id')).run();
+ if(!result.meta.changes)return c.json({error:{message:'Message not found'}},404);
+ await c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'CONTACT_MESSAGE_UPDATED','contact_message',?,?,?)").bind(id(),c.get('user').uid,c.req.param('id'),JSON.stringify(body),stamp).run();
+ return c.json({data:{updated:true}});
+});
 
 // Create a paid plan for customers (unlimited property access) or owners (extra listings).
 management.post('/v1/manage/plans',async c=>{

@@ -22,6 +22,12 @@ async function setup(width,role='CUSTOMER',payments=false,empty=false){
   const detail={...listing,property_type:'House',price_minor:listing.priceMinor,area_sqft:1200,owner_name:'QA Owner',owner_email:'owner@example.com',owner_phone:'9876543210',private_address:'Private test house',private_latitude:12.12,private_longitude:79.12,state:'APPROVED',free_preview:0,photo_count:1,updated_at:new Date().toISOString(),images:[{id:'clear',status:'PUBLISHED',category:'HALL',free_visible:null},{id:'secret',status:'PUBLISHED',category:'BEDROOM',free_visible:null}]};
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+  // Security refresh forces a fresh ID token; keep refresh traffic synthetic too.
+  await page.route('**/securetoken.googleapis.com/**',async route=>{
+    const time=Math.floor(Date.now()/1000),claims={iss:'https://securetoken.google.com/vilha-b84ba',aud:'vilha-b84ba',sub:'fixture',user_id:'fixture',email:'qa@example.com',iat:time,exp:time+3600,auth_time:time,firebase:{sign_in_provider:'password'}};
+    const token=Buffer.from('{"alg":"RS256","typ":"JWT"}').toString('base64url')+'.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.fixture';
+    return route.fulfill({json:{id_token:token,access_token:token,refresh_token:'fixture',expires_in:'3600',user_id:'fixture',project_id:'vilha-b84ba',token_type:'Bearer'}});
+  });
   await page.route('**/identitytoolkit.googleapis.com/**',async route=>{
     const time=Math.floor(Date.now()/1000);const claims={iss:'https://securetoken.google.com/vilha-b84ba',aud:'vilha-b84ba',sub:'fixture',user_id:'fixture',email:'qa@example.com',iat:time,exp:time+3600,auth_time:time,firebase:{sign_in_provider:'password'}};
     const token=`${Buffer.from(JSON.stringify({alg:'RS256',typ:'JWT'})).toString('base64url')}.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.fixture`;

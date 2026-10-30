@@ -1,0 +1,12 @@
+
+> vilha@0.1.0 typecheck
+> npm run typecheck -w @vilha/web && npm run typecheck -w @vilha/api
+
+
+> @vilha/web@0.1.0 typecheck
+> tsc -b --pretty false
+
+
+> @vilha/api@0.1.0 typecheck
+> tsc --noEmit --pretty false
+

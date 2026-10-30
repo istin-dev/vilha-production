@@ -21,7 +21,7 @@ export async function ownerMutationLimits(c:C,next:Next){
  const path=c.req.path,method=c.req.method;
  const creating=method==='POST'&&path==='/v1/owner/properties';
  const uploading=method==='POST'&&/^\/v1\/owner\/properties\/[^/]+\/images$/.test(path);
- const editing=method==='PUT'||method==='PATCH';
+ const editing=method==='PUT'||method==='PATCH'||method==='DELETE';
  if(!creating&&!uploading&&!editing){await next();return;}
  const bucket=creating?'listing-create':uploading?'photo-upload':'listing-edit';
  const uid=c.get('user').uid,ip=c.req.header('cf-connecting-ip')||'local';

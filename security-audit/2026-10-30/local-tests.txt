@@ -1,0 +1,71 @@
+
+ RUN  v5.0.5 C:/Users/istin/OneDrive/ドキュメント/vilha-cloud
+
+.\apps\api\node_modules\.bin\vitest.cmd : (node:28312) ExperimentalWarning: SQLite is an experimental feature and 
+might change at any time
+At line:4 char:1
++ .\apps\api\node_modules\.bin\vitest.cmd run --config security-audit/2 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:28312) Ex...nge at any time:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-AUTH-01 real local RS256 verification rejects forged signatures, wrong project, expiry and HMAC algorithms 704ms
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-AUTH-02 D1 role beats signed client role claim; blocked/revoked/deleted sessions fail closed 219ms
+stdout | security-audit/2026-10-30/audit.test.ts > NEW-AUTH-03 FINDING unverified email can submit a listing and single-factor admin can read all users
+EVIDENCE unverifiedEmailListing=201 adminWithoutSecondFactor=200
+
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-AUTH-03 FINDING unverified email can submit a listing and single-factor admin can read all users 221ms
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-IDOR-01 signed owner B cannot read/edit owner A workspace, images or listing and customer cannot invoke admin actions 252ms
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-PHOTO-01 cover remains public; additional photo is denied and archived originals disappear under real signed authentication 1606ms
+stdout | security-audit/2026-10-30/audit.test.ts > NEW-RESTRICT-01 FINDING listing-restricted owner can still change category and delete draft photos through workspace routes
+EVIDENCE restrictedOwnerMainEdit=403 workspaceCategory=200 workspacePhotoDelete=200
+
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-RESTRICT-01 FINDING listing-restricted owner can still change category and delete draft photos through workspace routes 296ms
+stdout | security-audit/2026-10-30/audit.test.ts > NEW-REVIEW-01 FINDING owner can change a pending revision while admin approval is in progress
+EVIDENCE reviewRace={"title":"Changed after admin review snapshot","state":"APPROVED","revision":2,"published_revision":2}
+
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-REVIEW-01 FINDING owner can change a pending revision while admin approval is in progress 203ms
+stderr | security-audit/2026-10-30/audit.test.ts > NEW-INPUT-01 FINDING valid JSON null still causes generic 500 on 
+several protected handlers
+{"level":"error","requestId":"d2337560-aef4-4fa6-84bd-19dc7c96cc55","path":"/v1/me/profile","errorType":"TypeError"}
+
+stderr | security-audit/2026-10-30/audit.test.ts > NEW-INPUT-01 FINDING valid JSON null still causes generic 500 on 
+several protected handlers
+{"level":"error","requestId":"eac1144f-b5f9-4d5d-83b9-b52d978c1763","path":"/v1/workspace/enquiries/x","errorType":"Typ
+eError"}
+
+stderr | security-audit/2026-10-30/audit.test.ts > NEW-INPUT-01 FINDING valid JSON null still causes generic 500 on 
+several protected handlers
+{"level":"error","requestId":"914bcc9c-113e-41d4-b09d-40475fd57738","path":"/v1/manage/messages/x","errorType":"TypeErr
+or"}
+
+stderr | security-audit/2026-10-30/audit.test.ts > NEW-INPUT-01 FINDING valid JSON null still causes generic 500 on 
+several protected handlers
+{"level":"error","requestId":"9258b016-2664-4598-bf59-76b02e4dea1e","path":"/v1/manage/listings/p/credits","errorType":
+"TypeError"}
+
+stderr | security-audit/2026-10-30/audit.test.ts > NEW-INPUT-01 FINDING valid JSON null still causes generic 500 on 
+several protected handlers
+{"level":"error","requestId":"7aaa1a05-2ff4-40c0-a802-095c2affe673","path":"/v1/admin/users/ownerB/role","errorType":"T
+ypeError"}
+
+stdout | security-audit/2026-10-30/audit.test.ts > NEW-INPUT-01 FINDING valid JSON null still causes generic 500 on several protected handlers
+EVIDENCE JSON-null={"/v1/me/profile":500,"/v1/workspace/enquiries/x":500,"/v1/manage/messages/x":500,"/v1/manage/listings/p/credits":500,"/v1/admin/users/ownerB/role":500}
+
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-INPUT-01 FINDING valid JSON null still causes generic 500 on several protected handlers 222ms
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-CSRF-01 hostile-origin simple requests cannot use ambient credentials; disallowed CORS origin is not reflected 186ms
+stdout | security-audit/2026-10-30/audit.test.ts > NEW-UPLOAD-01 FINDING synthetic EXIF payload is preserved unchanged by the raw upload API
+EVIDENCE rawUploadPreservedSyntheticExif=true
+
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-UPLOAD-01 FINDING synthetic EXIF payload is preserved unchanged by the raw upload API 210ms
+stdout | security-audit/2026-10-30/audit.test.ts > NEW-STORAGE-01 FINDING explicit logout callback leaves the private draft untouched (cleanup exists only on API 401)
+EVIDENCE explicitLogoutPrivateDraftRetained=true
+
+ ✓ security-audit/2026-10-30/audit.test.ts > NEW-STORAGE-01 FINDING explicit logout callback leaves the private draft untouched (cleanup exists only on API 401) 179ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  13:24:08
+   Duration  8.69s (tests 64%, transform 22%, import 14%)
+

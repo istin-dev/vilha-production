@@ -1,0 +1,50 @@
+
+> @vilha/web@0.1.0 build
+> tsc -b && vite build && node ../../scripts/render-public-pages.mjs
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1642 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            2.34 kB │ gzip:   0.96 kB
+dist/assets/index-BAkg1SA1.css            64.39 kB │ gzip:  12.22 kB
+dist/assets/arrow-left-BUc7_ig5.js         0.16 kB │ gzip:   0.16 kB
+dist/assets/clock-B9DRDDFx.js              0.18 kB │ gzip:   0.17 kB
+dist/assets/photoCategories-DsqvZ1Wm.js    0.33 kB │ gzip:   0.26 kB
+dist/assets/trash-2-HMLdQ_jZ.js            0.35 kB │ gzip:   0.24 kB
+dist/assets/users-sgJqgNgt.js              0.50 kB │ gzip:   0.32 kB
+dist/assets/pencil-2EDxOPX7.js             0.51 kB │ gzip:   0.33 kB
+dist/assets/send-BpA0w5SS.js               0.63 kB │ gzip:   0.36 kB
+dist/assets/NotFound-CXRddcKp.js           0.86 kB │ gzip:   0.48 kB
+dist/assets/CreditBalance-CCBg3YAi.js      1.13 kB │ gzip:   0.61 kB
+dist/assets/PrivateImage-CY2T3gN0.js       1.20 kB │ gzip:   0.74 kB
+dist/assets/Legal-BabAn5qk.js              2.20 kB │ gzip:   0.97 kB
+dist/assets/land-BaLJV0xf.js               2.34 kB │ gzip:   1.03 kB
+dist/assets/AccountSecurity-DdqN9uUx.js    4.59 kB │ gzip:   1.73 kB
+dist/assets/AuthPage-CZ4gJWTi.js           7.09 kB │ gzip:   2.81 kB
+dist/assets/Contact-DtvRUGB0.js            8.08 kB │ gzip:   2.78 kB
+dist/assets/Compare-mkzUPwFM.js            8.82 kB │ gzip:   3.50 kB
+dist/assets/Plans-tjgdY_g1.js             13.78 kB │ gzip:   5.30 kB
+dist/assets/Demo-Bu4Ep4Uk.js              14.27 kB │ gzip:   5.24 kB
+dist/assets/policies-BH1kBnX5.js          17.96 kB │ gzip:   6.16 kB
+dist/assets/SearchPage-cttOPnhq.js        18.95 kB │ gzip:   5.61 kB
+dist/assets/Dashboard-c0g5ZlfV.js         20.19 kB │ gzip:   6.53 kB
+dist/assets/PropertyDetail-CXquJ-Ft.js    26.83 kB │ gzip:   8.89 kB
+dist/assets/ListingEditor-BjHPvNB3.js     44.90 kB │ gzip:  13.34 kB
+dist/assets/Admin-BHQ_Fp-B.js             52.66 kB │ gzip:  14.42 kB
+dist/assets/index-Di99K01x.js            501.81 kB │ gzip: 157.84 kB
+npm.cmd : 
+At line:17 char:1
++ npm.cmd run build -w @vilha/web *> docs/security-remediation-20261030 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: 
+https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 19.35s
+Rendered 6 public pages and homepage navigation in C:\Users\istin\OneDrive\ドキュメント\vilha-cloud\apps\web\dist\

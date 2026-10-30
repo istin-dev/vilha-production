@@ -37,7 +37,8 @@ export function Contact() {
     if (turnstileEnabled && !captcha) return setError('Please complete the verification check.');
     setBusy(true);
     try {
-      await api('/v1/contact', { method: 'POST', body: JSON.stringify({ ...form, phone: form.phone || undefined, turnstileToken: captcha || undefined }) }, await token());
+      const sessionUsable=profile&&(!profile.adminMfaRequired||profile.mfaAuthenticated);
+      await api('/v1/contact', { method: 'POST', body: JSON.stringify({ ...form, phone: form.phone || undefined, turnstileToken: captcha || undefined }) }, sessionUsable?await token():undefined);
       setSent(true);
     } catch (err) {
       setError(errorMessage(err));

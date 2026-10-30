@@ -15,7 +15,7 @@ vi.mock('../src/lib/security', async (importOriginal) => {
     if (!uid) return c.json({ error: { message: 'Sign in required' } }, 401);
     const row = await c.env.DB.prepare('SELECT * FROM users WHERE firebase_uid=?').bind(uid).first<any>();
     if (!row || row.status === 'BLOCKED') return c.json({ error: { message: 'Invalid account' } }, 401);
-    c.set('user', { uid, email: row.email, name: row.display_name, role: row.role, authTime: 1 });
+    c.set('user', { uid, email: row.email, name: row.display_name, role: row.role, authTime: 1,emailVerified:true });
     await next();
   };
   return {

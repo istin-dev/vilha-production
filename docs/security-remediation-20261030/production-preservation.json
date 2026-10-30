@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-30",
+  "counts": {
+    "users": 11,
+    "properties": 31,
+    "photos": 82,
+    "photo_bytes": 4229968,
+    "payments": 35,
+    "unlocks": 7,
+    "credits": 33,
+    "messages": 1
+  },
+  "allExistingBusinessRecordCountsPreserved": true,
+  "legacyContactHeld": true,
+  "oldContactIpHashesCleared": true,
+  "migration": "0024_contact_privacy.sql"
+}

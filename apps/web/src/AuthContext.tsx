@@ -1,9 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef, type ReactNode } from 'react';
 import {
-  GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
+  EmailAuthProvider, getMultiFactorResolver, TotpMultiFactorGenerator, reauthenticateWithCredential, reauthenticateWithPopup, getRedirectResult, type MultiFactorError, type MultiFactorResolver, GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, signInWithRedirect, signOut, updateProfile, type User,
 } from '@firebase/auth';
 import { auth } from './firebase';
+import {clearPrivateDrafts} from './lib/privateDrafts';
+import {Modal,Notice} from './components/ui';
 import { api, ApiError } from './lib/api';
 import type { AccessSummary, UserProfile } from './types';
 
@@ -26,9 +28,12 @@ type AuthValue = {
   resetPassword: (email: string) => Promise<void>;
   google: () => Promise<void>;
   logout: () => Promise<void>;
+  resendVerification: () => Promise<void>;
+  reauthenticate: (password?:string) => Promise<void>;
 };
 
 const Context = createContext<AuthValue | null>(null);
+export class MfaChallengePending extends Error {readonly code='MFA_CHALLENGE_PENDING';}
 
 const firebaseMessages: Record<string, string> = {
   'auth/invalid-credential': 'The email or password is incorrect.',
@@ -64,6 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accountError, setAccountError] = useState('');
   const [access, setAccess] = useState<AccessSummary | null>(null);
   const [accessLoading, setAccessLoading] = useState(Boolean(auth));
+  const [mfaResolver,setMfaResolver]=useState<MultiFactorResolver|null>(null);
+  const [mfaCode,setMfaCode]=useState(''),[mfaError,setMfaError]=useState(''),[mfaBusy,setMfaBusy]=useState(false);
+  const previousIdentity=useRef<string|null|undefined>(undefined);
+  const handleIdentityError=useCallback((error:unknown)=>{
+    if((error as {code?:string}).code==='auth/multi-factor-auth-required'){setMfaResolver(getMultiFactorResolver(requireAuth(),error as MultiFactorError));setMfaCode('');setMfaError('');throw new MfaChallengePending('Enter your authenticator code to finish signing in.');}
+    throw error;
+  },[]);
 
   const loadAccess = useCallback(async (next: User) => {
     setAccessLoading(true);
@@ -89,14 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error instanceof ApiError && error.status === 401) {
         // Blocked or revoked sessions: sign out locally so the UI does not look signed in.
         setAccountError('Your session has ended or this account is restricted. Sign in again or contact support.');
+        clearPrivateDrafts();
         if (auth) await signOut(auth);
-      // Listing drafts can contain a private address; do not retain them after sign-out.
-      try {
-        for (let index = localStorage.length - 1; index >= 0; index--) {
-          const key = localStorage.key(index);
-          if (key?.startsWith('vilha-draft-')) localStorage.removeItem(key);
-        }
-      } catch { /* Sign-out must also work when browser storage is unavailable. */ }
       } else {
         setAccountError(error instanceof Error ? error.message : 'Could not load your account.');
       }
@@ -107,6 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth) return;
     return onAuthStateChanged(auth, async (next) => {
       setLoading(true);
+      if(!next||previousIdentity.current!==undefined&&previousIdentity.current!==next.uid)clearPrivateDrafts();
+      previousIdentity.current=next?.uid??null;
       setUser(next);
       if (next) await loadProfile(next);
       else {
@@ -117,6 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
   }, [loadProfile]);
+
+  useEffect(()=>{if(auth)void getRedirectResult(auth).catch(error=>{try{handleIdentityError(error);}catch(e){setAccountError(authErrorMessage(e));}});},[handleIdentityError]);
 
   useEffect(()=>{
     if(!user)return;
@@ -140,11 +150,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     token: async () => (auth?.currentUser ? auth.currentUser.getIdToken() : undefined),
     refresh: async () => {
-      if (auth?.currentUser) await loadProfile(auth.currentUser);
+      if (auth?.currentUser) {await auth.currentUser.reload();await auth.currentUser.getIdToken(true);await loadProfile(auth.currentUser);}
     },
     signIn: async (email, password) => {
       setAccountError('');
-      await signInWithEmailAndPassword(requireAuth(), email.trim(), password);
+      try{await signInWithEmailAndPassword(requireAuth(), email.trim(), password);}catch(error){handleIdentityError(error);}
     },
     register: async (name, email, password) => {
       setAccountError('');
@@ -166,15 +176,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithPopup(requireAuth(), provider);
       } catch (error) {
         if ((error as { code?: string }).code === 'auth/popup-blocked') await signInWithRedirect(requireAuth(), provider);
-        else throw error;
+        else handleIdentityError(error);
       }
     },
     logout: async () => {
-      if (auth) await signOut(auth);
+      clearPrivateDrafts();
+      try{if (auth) await signOut(auth);}finally{clearPrivateDrafts();}
     },
-  }), [user, profile, loading, accountError, access, accessLoading, loadProfile, loadAccess]);
+    resendVerification: async()=>{if(auth?.currentUser)await sendEmailVerification(auth.currentUser);},
+    reauthenticate: async(password)=>{
+      const current=requireAuth().currentUser;if(!current)throw new Error('Sign in again.');
+      try{
+        if(current.providerData.some(p=>p.providerId==='password')){if(!password)throw new Error('Enter your current password.');await reauthenticateWithCredential(current,EmailAuthProvider.credential(current.email!,password));}
+        else await reauthenticateWithPopup(current,new GoogleAuthProvider());
+        await current.getIdToken(true);await loadProfile(current);
+      }catch(error){handleIdentityError(error);}
+    },
+  }), [user, profile, loading, accountError, access, accessLoading, loadProfile, loadAccess,handleIdentityError]);
 
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  const finishMfa=async()=>{
+    if(!mfaResolver)return;setMfaBusy(true);setMfaError('');
+    try{const hint=mfaResolver.hints.find(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID);if(!hint)throw new Error('This account needs its configured recovery method. Contact your account administrator.');
+      const result=await mfaResolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid,mfaCode));
+      await result.user.getIdToken(true);await loadProfile(result.user);setMfaResolver(null);setMfaCode('');setAccountError('');
+    }catch(error){setMfaError(authErrorMessage(error));}finally{setMfaBusy(false);}
+  };
+  return <Context.Provider value={value}>{children}{mfaResolver&&<Modal title="Two-step verification" onClose={()=>{if(!mfaBusy){setMfaResolver(null);setMfaCode('');}}}>
+    <form onSubmit={e=>{e.preventDefault();void finishMfa();}}><p className="text-sm text-muted">Enter the six-digit code from your authenticator app.</p>{mfaError&&<Notice tone="error">{mfaError}</Notice>}<label><span className="label">Authenticator code</span><input className="field" autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\D/g,''))}/></label><button className="btn btn-primary mt-4" disabled={mfaBusy}>Verify and continue</button></form>
+  </Modal>}</Context.Provider>;
+
 }
 
 export function useAuth() {

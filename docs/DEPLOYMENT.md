@@ -1,5 +1,15 @@
 # Deployment and rollback
 
+## Current release: 30 October 2026 - Security remediation
+
+Production Worker `c6aa713a-a5db-4619-bad3-a48eb9e0fb80`, staging Worker `6604a3d9-11ee-44c7-9961-8ac0178adce8`, Pages `1f4aa4ea` (https://1f4aa4ea.vilha.pages.dev) serving https://vilha.in with entry `/assets/index-Di99K01x.js`. Migration 0024 applied to both databases. Client confirmed TOTP enabled before production MFA enforcement. No provider setting or secret was changed by deployment.
+
+157 API tests (one opt-in identity test skipped), three backup tests and 23 browser fixture/decoder checks passed. Staging health, disabled sandbox checkout, authentication, invalid-JSON 400 and oversized-body 413 passed. Production health, Cashfree production checkout, protected 401 boundaries and exact deployed frontend asset passed. Read-only browser checks at 375px/1440px passed for home/search/plans/login, decoded the public property photo and confirmed account-security/admin sign-in redirects, without browser exceptions or API writes. Real authenticated MFA acceptance is client-operated; no identity, charge or refund was created for smoke testing.
+
+Fresh encrypted export `vilha-2026-10-30T09-28-16.087Z.backup.enc` verified all 26 tables, foreign keys and photo recovery before migration. Counts preserved: 11 users, 31 properties, 82 photos (4,229,968 bytes), 35 payments, seven unlocks, 33 remaining credits and one support message. Migration cleared the old contact IP hash and placed the existing support record under a retention hold; it deleted no support/business records. New unheld support records have configurable retention.
+
+Previous Worker `db17d40d-0bed-4690-8dcf-71e8694e8327`, Pages `20ffce61`. Keep additive migration 0024 on code rollback; never restore over subsequent customer activity. An older API would remove these security protections. Old browser approval requests without a revision are rejected until refreshed. Automated D1 backups still require the dedicated token/first run, and exposed Cashfree-key rotation is not proven. Evidence: [security release](security-remediation-20261030/production-release.json), [live browser checks](security-remediation-20261030/live-browser.json), [security guidance](SECURITY.md).
+
 ## Current release: 28 October 2026 — Production inventory and Cashfree readiness
 
 Production Worker `db17d40d-0bed-4690-8dcf-71e8694e8327`, staging Worker `0ca90cf0-cbdb-412b-af06-afac8243b5cc`, Pages `20ffce61` (https://20ffce61.vilha.pages.dev), serving https://vilha.in with entry `/assets/index-DGcxFOPO.js`. Additive migration 0023 is applied in staging and production. Thirty sample listings were archived with audit entries; the other published listing, 11 accounts, 28 payments, seven unlocks, 33 remaining credits and 82 photos were preserved. A fresh encrypted export and isolated recovery test preceded retirement.

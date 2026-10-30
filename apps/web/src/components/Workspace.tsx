@@ -1,6 +1,6 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import type { Role } from '../types';
 import { PageLoader } from './ui';
@@ -58,12 +58,13 @@ export function Workspace({ eyebrow, title, subtitle, items, active, onSelect, a
 
 /** Route guard: waits for auth, redirects signed-out visitors to login and enforces roles in the UI. */
 export function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading,accountError } = useAuth();
   const location = useLocation();
   if (loading) return <PageLoader label="Loading your account…" />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (!profile) return <PageLoader label="Loading your profile…" />;
   if (roles && !roles.includes(profile.role)) return <Navigate to="/dashboard" replace />;
+  if(roles?.includes('ADMIN')&&profile.adminMfaRequired&&!profile.mfaAuthenticated)return <Navigate to="/account-security" replace />;
   return <>{children}</>;
 }
 

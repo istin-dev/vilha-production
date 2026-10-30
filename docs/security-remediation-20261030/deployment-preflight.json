@@ -1,0 +1,26 @@
+{
+  "clientDate": "2026-10-30",
+  "deploymentAuthorizedByUser": true,
+  "securityMdUpdated": true,
+  "applicationSourceMatchesValidatedManifest": true,
+  "cloudflareAccessVerified": true,
+  "preReleaseBackup": {
+    "created": true,
+    "encrypted": true,
+    "file": "vilha-2026-10-30T09-28-16.087Z.backup.enc",
+    "tablesVerified": 26,
+    "sourceCountsMatched": true,
+    "integrity": true,
+    "foreignKeys": true,
+    "portableBlobRestore": true,
+    "simulatedLossRecovery": true,
+    "productionSourceMutated": false
+  },
+  "firebaseTotpEnabledConfirmation": "Client confirmed enabled on 30 October 2026",
+  "productionDeploymentStarted": true,
+  "migration0024AppliedToProduction": true,
+  "pending": "Real authenticated MFA acceptance, dedicated automated-backup token/first run, separate Cashfree credential rotation and paid-delivery acceptance.",
+  "productionWorker": "c6aa713a-a5db-4619-bad3-a48eb9e0fb80",
+  "stagingWorker": "6604a3d9-11ee-44c7-9961-8ac0178adce8",
+  "productionPages": "1f4aa4ea"
+}

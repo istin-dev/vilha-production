@@ -1,3 +1,4 @@
+import {webhookText} from './requestBody';
 import type { Context } from 'hono';
 import type { Env,Variables } from '../types';
 import { cashfreeConfigured,checkoutAvailable } from './paymentAvailability';
@@ -143,7 +144,9 @@ export async function reconcileCashfree(env:Env,payment:any){
 
 export async function cashfreeWebhook(c:AppContext){
   if(!cashfreeConfigured(c.env))return c.json({error:{message:'Webhook is not configured'}},503);
-  const raw=await c.req.text(),timestamp=c.req.header('x-webhook-timestamp')||'',signature=c.req.header('x-webhook-signature')||'';
+  const timestamp=c.req.header('x-webhook-timestamp')||'',signature=c.req.header('x-webhook-signature')||'';
+  if(!/^\d{10,16}$/.test(timestamp)||!/^[-A-Za-z0-9+/]{43}=$/.test(signature))return c.json({error:{message:'Invalid signature'}},400);
+  const raw=await webhookText(c);
   if(raw.length>131072||!/^\d{10,16}$/.test(timestamp)||!timingSafeEqual(signature,await cashfreeSignature(c.env.CASHFREE_SECRET_KEY!,timestamp,raw)))return c.json({error:{message:'Invalid signature'}},400);
   let event:any;try{event=JSON.parse(raw)}catch{return c.json({error:{message:'Invalid payload'}},400)}
   if(!event||typeof event!=='object'||Array.isArray(event)||typeof event.type!=='string')return c.json({error:{message:'Invalid payload'}},400);
