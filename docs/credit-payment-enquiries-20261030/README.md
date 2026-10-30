@@ -1,5 +1,11 @@
 # Credits, payment recovery and enquiry conversations - 30 October 2026
 
+## Live release
+
+Deployed to **https://vilha.in**: Worker `34ed2d78-06c5-4524-aaff-2f45ed360775`, Pages `d6a302e2`, entry `/assets/index-CGCBprtR.js`; source commit `05a9e93`. Staging Worker `c09f76a4-7944-4f22-82ca-13cd49072dc2`. Migration 0025 applied in both environments. The live entry bundle matches the validated local build byte for byte. Public health/config and unauthenticated rejection of the new protected endpoints pass. See `production-release.json`, `live-api.json` and `live-browser.json` for observations and limitations.
+
+Encrypted database recovery and source-bundle backups were verified outside the repository; source was pushed to the existing private GitHub repository. Baseline and after-rollout counts are recorded without customer details. Users (11), properties (31), photos (82), unlocks (7), enquiries (2) and remaining credits (33) matched; payment records increased from 39 to 41 during the live interval. No real orders were created by tests and no records were reset to force equality. Foreign-key checks pass; no existing enquiries/replies were deleted by the rollout.
+
 ## Scope and implementation
 
 - `apps/web/src/AuthContext.tsx`: the account balance is read from `/v1/me/access`; visible tabs refresh every 25 seconds, on focus/visibility return, at package expiry, and after purchases/unlocks. Manual refresh is available. In-flight balance reads are deduplicated and account-switch responses are ignored. An unavailable balance is not represented as zero.
@@ -30,7 +36,7 @@ Primary references checked 30 October 2026:
 
 ## Deployment / rollback
 
-Deployment metadata and read-only live checks are recorded separately in `production-release.json` when rollout completes. Migration 0025 only adds the reply table/index/triggers; it does not rewrite existing enquiries, property data, purchases or balances. Deploy schema before Worker, then frontend. Roll back Worker/Pages to the versions in the preceding security release if needed; leave the additive table intact to preserve new replies. Never drop new conversations during a code rollback. Restoring an entire production backup requires a separate recovery decision and would discard newer user writes.
+Deployment metadata and read-only live checks are recorded in `production-release.json`. Migration 0025 only adds the reply table/index/triggers; it does not rewrite existing enquiries, property data, purchases or balances. Deploy schema before Worker, then frontend. Roll back Worker/Pages to the versions in the preceding security release if needed; leave the additive table intact to preserve new replies. Never drop new conversations during a code rollback. Restoring an entire production backup requires a separate recovery decision and would discard newer user writes.
 
 ## Acceptance still pending
 

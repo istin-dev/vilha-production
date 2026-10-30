@@ -1,6 +1,6 @@
 // Read-only deployed-site checks. No identities, forms, purchases or admin writes.
 import assert from 'node:assert/strict';import {readFileSync,readdirSync,writeFileSync} from 'node:fs';import {join} from 'node:path';import {pathToFileURL} from 'node:url';
-const dir='docs/security-remediation-20261030',site='https://vilha.in',api='https://vilha-api-production.vilha-in-official.workers.dev';
+const dir=process.env.VILHA_SMOKE_OUTPUT||'docs/security-remediation-20261030',site='https://vilha.in',api='https://vilha-api-production.vilha-in-official.workers.dev';
 const links=join(process.env.LOCALAPPDATA,'ms-playwright','.links'),core=readdirSync(links).map(n=>readFileSync(join(links,n),'utf8').trim()).find(p=>p.endsWith('playwright-core'));
 const {chromium}=await import(pathToFileURL(join(core,'index.mjs')).href);const browser=await chromium.launch({headless:true}),results=[];
 try{

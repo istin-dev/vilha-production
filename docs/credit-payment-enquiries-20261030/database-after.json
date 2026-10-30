@@ -1,0 +1,20 @@
+{
+  "coreCounts": {
+    "users": 11,
+    "properties": 31,
+    "published": 1,
+    "images": 82,
+    "imageBytes": 4229968,
+    "payments": 41,
+    "unlocks": 7,
+    "remainingCredits": 33,
+    "enquiries": 2
+  },
+  "matchesBefore": false,
+  "replyCount": 0,
+  "foreignKeyErrors": [],
+  "deltas": {
+    "payments": 2
+  },
+  "interpretation": "Two payment records were added during the live rollout interval. This migration only adds reply schema; test traffic used intercepted fixtures and did not create real orders. Existing user/property/photo/unlock/enquiry totals and remaining-credit total match the baseline. No production records were reset to force matching counts."
+}

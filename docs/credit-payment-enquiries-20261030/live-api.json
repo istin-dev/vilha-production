@@ -1,0 +1,30 @@
+{
+  "/health": {
+    "status": 200
+  },
+  "/v1/config": {
+    "status": 200,
+    "config": {
+      "paymentProvider": "CASHFREE",
+      "paymentsEnabled": true,
+      "paymentMode": "production",
+      "initialPropertyCredits": 1,
+      "freePropertyCount": 0
+    }
+  },
+  "/v1/me/payment-orders": {
+    "status": 401
+  },
+  "/v1/payments/test/status": {
+    "status": 401
+  },
+  "/v1/payments/test/methods": {
+    "status": 401
+  },
+  "/v1/workspace/enquiries/test/messages": {
+    "status": 401
+  },
+  "/v1/manage/settings": {
+    "status": 401
+  }
+}

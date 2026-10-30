@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-30",
+  "site": "https://vilha.in",
+  "sourceCommit": "05a9e93bcfabb83a3883ac18a9fbec255e79cf20",
+  "workerVersion": "34ed2d78-06c5-4524-aaff-2f45ed360775",
+  "stagingWorkerVersion": "c09f76a4-7944-4f22-82ca-13cd49072dc2",
+  "pagesDeployment": "d6a302e2",
+  "pagesUrl": "https://d6a302e2.vilha.pages.dev",
+  "entry": "/assets/index-CGCBprtR.js",
+  "liveEntryMatchesValidatedBuild": true,
+  "migration": "0025_enquiry_replies.sql",
+  "appliedTo": [
+    "staging",
+    "production"
+  ],
+  "productionDeploymentCompleted": true,
+  "livePaymentAndDesktopUpiAcceptance": "Not performed; requires client merchant checkout/QR acceptance",
+  "realChargesOrEnquiriesSentByTests": false
+}
