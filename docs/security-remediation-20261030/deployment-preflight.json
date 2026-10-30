@@ -22,5 +22,9 @@
   "pending": "Real authenticated MFA acceptance, dedicated automated-backup token/first run, separate Cashfree credential rotation and paid-delivery acceptance.",
   "productionWorker": "c6aa713a-a5db-4619-bad3-a48eb9e0fb80",
   "stagingWorker": "6604a3d9-11ee-44c7-9961-8ac0178adce8",
-  "productionPages": "1f4aa4ea"
+  "productionPages": "1f4aa4ea",
+  "sourceCommit": "50d5416a5401fc034b9ec017691487287f5fa06f",
+  "sourcePushedToPrivateRepository": true,
+  "productionDeploymentCompleted": true,
+  "canonicalCodeMatchesFirstReleaseCommit": true
 }

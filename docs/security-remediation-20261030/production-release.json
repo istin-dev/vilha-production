@@ -20,5 +20,9 @@
     "freePropertyCount": 0
   },
   "frontendMatchesValidatedBuild": true,
-  "firebaseTotpEnabled": "Confirmed by client; real authenticated enrollment not independently exercised"
+  "firebaseTotpEnabled": "Confirmed by client; real authenticated enrollment not independently exercised",
+  "sourceCommit": "50d5416a5401fc034b9ec017691487287f5fa06f",
+  "sourcePushedToPrivateRepository": true,
+  "productionDeploymentCompleted": true,
+  "canonicalCodeMatchesFirstReleaseCommit": true
 }
