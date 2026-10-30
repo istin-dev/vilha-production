@@ -1,4 +1,3 @@
-import {PaymentMethodsCheck} from '../components/PaymentMethodsCheck';
 import { paymentAvailability } from '../lib/policies';
 import { Building2, Check, CheckCircle2, Clock, ShieldCheck, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -6,7 +5,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { CardSkeletonGrid, ErrorState, Modal, Notice } from '../components/ui';
 import { api, ApiError, errorMessage } from '../lib/api';
-import { CreditBalance } from '../components/CreditBalance';
 import { date, money } from '../lib/format';
 import { useConfig, usePageMeta } from '../lib/hooks';
 import type { Plan } from '../types';
@@ -16,7 +14,7 @@ type Status = { kind: 'idle' } | { kind: 'waiting'; plan: string } | { kind: 'ac
 
 declare global {
   interface Window { Razorpay?: new (options: Record<string, unknown>) => { open: () => void; on: (event: string, handler: (response: { error?: { description?: string } }) => void) => void } }
-  interface Window { Cashfree?: (options:{mode:'sandbox'|'production'})=>{checkout:(options:{paymentSessionId:string;redirectTarget:'_modal'})=>Promise<{error?:{message?:string};paymentDetails?:unknown}|undefined>} }
+  interface Window { Cashfree?: (options:{mode:'sandbox'|'production'})=>{checkout:(options:{paymentSessionId:string;redirectTarget:'_modal'|'_self'})=>Promise<{error?:{message?:string};paymentDetails?:unknown}|undefined>} }
 }
 
 let cashfreeLoader:Promise<void>|null=null;
@@ -39,14 +37,14 @@ function loadCheckout() {
   });
 }
 
-type PendingOrder={id:string;owner:boolean;name?:string;createdAt?:string};
+type PendingOrder={id:string;owner:boolean;name?:string;createdAt?:string;savedAt?:number};
 const pendingKey=(uid:string)=>`vilha-payment-pending:${uid}`;
 
 export function Plans() {
   const { user, profile, token, access, accessLoading, refreshAccess,refresh } = useAuth();
   // Until we know whether the member has a plan, show placeholders rather than buy buttons.
   const waitingForAccess = accessLoading && !access;
-  const { paymentsEnabled,paymentProvider, initialPropertyCredits,freePropertyCount } = useConfig();
+  const { paymentsEnabled,paymentProvider,  } = useConfig();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -56,7 +54,6 @@ export function Plans() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [phonePlan,setPhonePlan]=useState<Plan|null>(null),[phone,setPhone]=useState(''),[phoneError,setPhoneError]=useState('');
   const [pendingOrder,setPendingOrder]=useState<PendingOrder|null>(null);
-  const [unresolved,setUnresolved]=useState<PendingOrder[]>([]);
   const checkVersion=useRef(0);
   const identity=useRef(user?.uid);identity.current=user?.uid;
   const resumed=useRef('');
@@ -80,19 +77,13 @@ export function Plans() {
   }, [status.kind]);
 
   const remember=(order:PendingOrder)=>{
+    order={...order,savedAt:Date.now()};
     setPendingOrder(order);
     if(user)try{localStorage.setItem(pendingKey(user.uid),JSON.stringify(order));}catch{/* Account history also restores pending orders. */}
   };
   const forget=(id:string)=>{
-    setUnresolved(rows=>rows.filter(row=>row.id!==id));setPendingOrder(current=>current?.id===id?null:current);
+    setPendingOrder(current=>current?.id===id?null:current);
     if(user)try{const saved=JSON.parse(localStorage.getItem(pendingKey(user.uid))||'null');if(saved?.id===id)localStorage.removeItem(pendingKey(user.uid));}catch{/* Optional cache. */}
-  };
-  const restoreOrders=async()=>{
-    const uid=user?.uid;if(!uid)return;
-    try{
-      const rows=await api<{id:string;name:string;mode:string;createdAt:string}[]>('/v1/me/payment-orders',{signal:AbortSignal.timeout(10000)},await token());
-      if(identity.current===uid)setUnresolved(rows.map(row=>({...row,owner:row.mode==='LISTING_ALLOWANCE'})));
-    }catch{/* Retry is available when the connection returns. */}
   };
   // One bounded check per action. Closing a checkout is never evidence of failed payment.
   const confirm = async (orderId: string, owner: boolean) => {
@@ -107,32 +98,26 @@ export function Plans() {
       if(result.status==='FAILED'||result.status==='REFUNDED'){
         forget(orderId);setStatus({kind:'error',message:result.status==='REFUNDED'?'This payment was refunded. Contact support if you need help.':'This order has ended without a completed payment. You can choose a pack again. If you were debited, contact support with your order reference.'});return;
       }
-      setStatus({kind:'pending',message:'No completed payment is confirmed for this order yet. If you closed checkout without paying, you can choose a pack again. If money was debited, check this order again before paying again.'});
+      setStatus({kind:'pending',message:'Payment is not confirmed yet. If money was debited, check again before paying again.'});
     }catch(error){
       if(identity.current!==uid||version!==checkVersion.current)return;
       if(error instanceof ApiError&&(error.status===404||error.status===403)){forget(orderId);setStatus({kind:'error',message:error.message});return;}
-      setStatus({kind:'pending',message:'We could not confirm this payment right now. Your order is saved below. Please check again; do not pay again if money was debited.'});
+      setStatus({kind:'pending',message:'We could not confirm this payment right now. Please check again; do not pay again if money was debited.'});
     }
   };
 
   useEffect(()=>{
-    const uid=user?.uid;let alive=true;checkVersion.current++;resumed.current='';
-    setPendingOrder(null);setUnresolved([]);setBusy('');setStatus({kind:'idle'});
+    const uid=user?.uid;checkVersion.current++;resumed.current='';
+    setPendingOrder(null);setBusy('');setStatus({kind:'idle'});
     if(!uid)return;
     try{
       const saved=JSON.parse(localStorage.getItem(pendingKey(uid))||'null');
-      if(saved&&typeof saved.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(saved.id)){
+      if(saved&&typeof saved.savedAt==='number'&&Date.now()-saved.savedAt<86400000&&typeof saved.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(saved.id)){
         setPendingOrder({id:saved.id,owner:saved.owner===true});
-        setStatus({kind:'pending',message:'Your previous checkout is saved. Check its payment status below.'});
+        setStatus({kind:'pending',message:'You can check your latest payment here.'});
       }
     }catch{/* Ignore invalid local data: the server remains authoritative. */}
-    void (async()=>{
-      try{
-        const rows=await api<{id:string;name:string;mode:string;createdAt:string}[]>('/v1/me/payment-orders',{signal:AbortSignal.timeout(10000)},await token());
-        if(alive&&identity.current===uid)setUnresolved(rows.map(row=>({...row,owner:row.mode==='LISTING_ALLOWANCE'})));
-      }catch{/* A saved local reference still offers retry during a network outage. */}
-    })();
-    return()=>{alive=false;checkVersion.current++;};
+    return()=>{checkVersion.current++;};
     // Identity changes clear the previous account's UI; token refreshes must not clear it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[user?.uid]);
@@ -161,10 +146,17 @@ export function Plans() {
       if(order.provider==='CASHFREE'){
         remember({id:order.orderId,owner:plan.audience==='OWNER'});
         await loadCashfree();if(!window.Cashfree)throw new Error('Secure checkout is unavailable.');
-        const result=await window.Cashfree({mode:order.mode}).checkout({paymentSessionId:order.paymentSessionId,redirectTarget:'_modal'});
+        const redirectTarget=window.matchMedia('(min-width: 768px)').matches?'_self':'_modal';
+        // Use Cashfree's full hosted checkout on laptops; let the provider render its QR flow.
+        if(redirectTarget==='_self'){setBusy('');setStatus({kind:'pending',message:'Continue your payment on the secure checkout page.'});}
+        const result=await window.Cashfree({mode:order.mode}).checkout({paymentSessionId:order.paymentSessionId,redirectTarget});
+        if(redirectTarget==='_self'&&!result?.paymentDetails){
+          if(result?.error)throw new Error(result.error.message||'Checkout could not open. Please try again.');
+          return;
+        }
         if(identity.current!==checkoutUid)return;
         setBusy('');
-        if(result?.error||!result?.paymentDetails){setStatus({kind:'pending',message:'Checkout closed. No payment is assumed. If you paid, use Check payment status below. Otherwise, you can choose a pack again.'});return;}
+        if(result?.error||!result?.paymentDetails){setStatus({kind:'pending',message:'Checkout closed. If you paid, check your payment status.'});return;}
         await confirm(order.orderId,plan.audience==='OWNER');return;
       }
       await loadCheckout();
@@ -200,7 +192,6 @@ export function Plans() {
       if(identity.current!==checkoutUid)return;
       setBusy('');
       setStatus({ kind: 'error', message: errorMessage(err) });
-      void restoreOrders();
     }
   };
 
@@ -251,7 +242,7 @@ export function Plans() {
           <h1 className="mx-auto mt-3 max-w-2xl text-4xl font-extrabold sm:text-5xl">Find your next home. Unlock the properties you like.</h1>
           <p className="mx-auto mt-4 max-w-xl text-[17px] text-muted">Browse cover photos, prices and amenities for free. Unlock paid properties with credits. Properties labeled FREE never use credits.</p>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-muted">One-time digital information packs for individual property details, additional photos and advertiser contacts. Property sale amounts, rent and deposits are not paid to Vilha.</p>
-          <div className="mx-auto mt-6 max-w-2xl text-left"><CreditBalance /></div>
+
         </div>
       </section>
 
@@ -260,27 +251,16 @@ export function Plans() {
         {status.kind === 'active' && <Notice tone="success" className="mb-6">{status.owner ? 'Your extra listings are ready.' : `Your property credit pack is active${status.expiresAt ? ` until ${date(status.expiresAt)}` : ''}.`} <Link to={status.owner ? '/list-property' : '/properties'} className="link">{status.owner ? 'Add a listing' : 'Start browsing'}</Link></Notice>}
         {status.kind === 'pending' && <Notice tone="warning" className="mb-6">{status.message}</Notice>}
         {status.kind==='expired'&&<Notice tone="info" className="mb-6">This payment was confirmed. Its credit pack expired on {date(status.expiresAt)}. Properties you already unlocked remain available unless access was locked. <Link className="link" to="/dashboard?tab=plan">View your purchases</Link></Notice>}
-        {(pendingOrder||unresolved.length>0)&&<section className="mb-6 rounded-2xl border border-line bg-white p-5" aria-label="Saved checkouts">
-          <h2 className="font-bold">Your saved checkouts</h2>
-          <p className="mt-1 text-sm text-muted">An unfinished checkout does not add credits or prevent another purchase.</p>
-          {[...(pendingOrder?[pendingOrder]:[]),...unresolved.filter(row=>row.id!==pendingOrder?.id)].map(order=><div key={order.id} className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0"><p className="text-sm font-semibold">{order.name||'Credit pack'}</p><p className="break-all font-mono text-xs text-muted">{order.id}</p><PaymentMethodsCheck orderId={order.id}/></div>
-            <button type="button" className="btn btn-outline btn-sm" disabled={status.kind==='waiting'} onClick={()=>void confirm(order.id,order.owner)}>{status.kind==='waiting'&&pendingOrder?.id===order.id?'Checking...':'Check payment status'}</button>
-          </div>)}
-        </section>}
+        {pendingOrder&&<div className="mb-6 flex flex-wrap gap-3">
+          <button type="button" className="btn btn-outline btn-sm" disabled={status.kind==='waiting'} onClick={()=>void confirm(pendingOrder.id,pendingOrder.owner)}>{status.kind==='waiting'?'Checking...':'Check payment status'}</button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={status.kind==='waiting'} onClick={()=>{forget(pendingOrder.id);setStatus({kind:'idle'});if(returnOrder)navigate('/plans',{replace:true});}}>Dismiss</button>
+        </div>}
         {returnOrder&&!user&&<Notice tone="info" className="mb-6">Sign in to the purchasing account to check this payment. <Link className="link" to="/login" state={{from:location.pathname+location.search}}>Sign in</Link></Notice>}
         {status.kind === 'error' && <Notice tone="error" className="mb-6" onDismiss={() => setStatus({ kind: 'idle' })}>{status.message}</Notice>}
         {!paymentsEnabled && plans && <Notice tone="info" className="mb-6">{paymentAvailability} You can browse plan prices and use the free features. No payment is being collected.</Notice>}
 
         {error ? <div className="rounded-3xl border border-line bg-white"><ErrorState message={error} onRetry={load} /></div> : !plans || waitingForAccess ? <CardSkeletonGrid count={3} /> : (
           <>
-            <section className="mb-6 rounded-[22px] border border-line bg-white p-6" aria-label="Free access plan">
-              <h2 className="text-lg font-bold">Free access</h2>
-              <p className="mt-2 text-3xl font-extrabold">Free</p>
-              <p className="mt-3"><strong>{initialPropertyCredits??'Loading...'}</strong> initial credits for new accounts</p>
-              <p className="mt-2 text-sm text-muted">{freePropertyCount===undefined?'Loading FREE properties...':`${freePropertyCount} FREE properties available.`} Each paid property shows its credit cost before unlocking. No extra charge while property access remains unlocked.</p>
-              <Link to="/properties" className="btn btn-outline mt-4">Browse properties</Link>
-            </section>
             <h2 className="sr-only">Plans for buyers and tenants</h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">{customerPlans.map(planCard)}</div>
             {ownerPlans.length > 0 && (
@@ -306,7 +286,7 @@ export function Plans() {
             </div>
           ))}
         </div>
-        <p className="mt-8 text-center text-sm text-muted">Prices include applicable taxes. Credits unlock individual properties, even when listings share an owner or phone number. Repeat visits cost no credits while a property remains unlocked. Initial credits do not expire. Unused purchased credits expire at the validity shown above; property access remains available unless an administrator locks it again. Unlocking again uses the displayed cost without refunding earlier credits. Property prices, rent and deposits are not collected by Vilha. See our <Link to="/refund" className="link">refund policy</Link> and <Link to="/terms" className="link">terms</Link> and <Link to="/delivery" className="link">service delivery policy</Link>.</p>
+        <p className="mt-8 text-center text-sm text-muted">Prices include applicable taxes. Each pack shows its credits and validity. Property prices, rent and deposits are not collected by Vilha. See our <Link to="/refund" className="link">refund policy</Link> and <Link to="/terms" className="link">terms</Link> and <Link to="/delivery" className="link">service delivery policy</Link>.</p>
       </div>
     </div>
   );

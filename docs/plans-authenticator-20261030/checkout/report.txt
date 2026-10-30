@@ -1,0 +1,6 @@
+PASS 375px clean catalogue, mobile modal checkout, dynamic packs and live account balance 2 -> 3 -> 2 -> 1
+PASS 375px latest payment survives refresh without a history list or IDs, and Dismiss hides it without deleting payment records or granting credits
+PASS 375px Cashfree return URL verifies the order on the server without creating another payment
+PASS 1440px clean catalogue, full-page Cashfree checkout, dynamic packs and live account balance 2 -> 3 -> 2 -> 1
+PASS 1440px latest payment survives refresh without a history list or IDs, and Dismiss hides it without deleting payment records or granting credits
+PASS 1440px Cashfree return URL verifies the order on the server without creating another payment

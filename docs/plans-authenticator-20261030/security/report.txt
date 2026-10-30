@@ -1,0 +1,13 @@
+PASS 375px email resend/refresh and actual logout clears only private drafts
+PASS 375px single-factor admin redirected, fresh sign-in precedes local QR setup, cancellation and enrollment; no key persisted
+PASS 375px admin approval sends the reviewed revision to the API
+PASS 375px invalid MFA code rejected; correct sign-in and fresh MFA reauthentication complete
+PASS 1440px email resend/refresh and actual logout clears only private drafts
+PASS 1440px single-factor admin redirected, fresh sign-in precedes local QR setup, cancellation and enrollment; no key persisted
+PASS 1440px admin approval sends the reviewed revision to the API
+PASS 1440px invalid MFA code rejected; correct sign-in and fresh MFA reauthentication complete
+PASS browser decodes filtered photo-800x600.jpg (800x600)
+PASS browser decodes filtered photo-640x480.png (640x480)
+PASS browser decodes filtered photo-1000x750-lossy.webp (1000x750)
+PASS browser decodes filtered photo-900x500-alpha.webp (900x500)
+PASS browser decodes filtered photo-700x300-lossless.webp (700x300)

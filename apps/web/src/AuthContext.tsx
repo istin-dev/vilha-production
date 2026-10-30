@@ -36,6 +36,11 @@ const Context = createContext<AuthValue | null>(null);
 export class MfaChallengePending extends Error {readonly code='MFA_CHALLENGE_PENDING';}
 
 const firebaseMessages: Record<string, string> = {
+  'auth/requires-recent-login': 'Enter your current password and confirm sign-in again, then restart authenticator setup.',
+  'auth/unverified-email': 'Verify your email, then refresh Account security before adding an authenticator.',
+  'auth/invalid-verification-code': 'The code is incorrect or expired. Enter the latest six-digit code from your authenticator app and check that your phone time is automatic.',
+  'auth/session-expired': 'Authenticator setup expired. Cancel setup and add the authenticator again.',
+  'auth/unsupported-first-factor': 'This sign-in method cannot add an authenticator. Sign in with email/password or Google.',
   'auth/invalid-credential': 'The email or password is incorrect.',
   'auth/wrong-password': 'The email or password is incorrect.',
   'auth/user-not-found': 'The email or password is incorrect.',
@@ -164,7 +169,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     access,
     accessLoading: loading || accessLoading,
     refreshAccess: async () => {
-      if (auth?.currentUser) await loadAccess(auth.currentUser);
+      const current=auth?.currentUser;if(!current)return;
+      // A mutation may finish while an older balance read is still in flight.
+      // Wait for that read, then fetch the post-mutation balance instead of reusing it.
+      if(accessRequest.current?.uid===current.uid)await accessRequest.current.promise;
+      if(auth?.currentUser?.uid===current.uid)await loadAccess(current);
     },
     token: async () => (auth?.currentUser ? auth.currentUser.getIdToken() : undefined),
     refresh: async () => {

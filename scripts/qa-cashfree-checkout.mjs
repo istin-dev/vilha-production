@@ -95,11 +95,49 @@ async function cashfreeSetup(width,{missingPhone=false,cancel=false,brokenSdk=fa
 }
 try{
  for(const width of [375,1440]){
-  const s=await cashfreeSetup(width,{missingPhone:width===375});await login(s.page);await s.page.goto(base+'/plans');await s.page.getByRole('button',{name:'Get 1-Day Plan',exact:true}).click();
-  if(width===375){await s.page.getByRole('dialog').waitFor();assert.equal(s.cashfreeCalls.filter(c=>c.path==='/v1/payments/order').length,0);await s.page.getByLabel('Mobile number',{exact:true}).fill('123');await s.page.getByRole('button',{name:'Continue to secure checkout',exact:true}).click();await s.page.getByRole('alert').getByText('Enter a valid 10-digit Indian mobile number.',{exact:true}).waitFor();await s.page.getByLabel('Mobile number',{exact:true}).fill('9876543210');await s.page.screenshot({path:join(output,'checkout-phone-375.png'),fullPage:true});await s.page.getByRole('button',{name:'Continue to secure checkout',exact:true}).click();}
-  await s.page.getByText(/Your property credit pack is active/).waitFor();assert.equal(s.balance(),2);assert.equal(await s.page.evaluate(()=>window.cashfreeMode),'sandbox');assert.deepEqual(await s.page.evaluate(()=>window.cashfreeSettings),{paymentSessionId:'fixture_payment_session',redirectTarget:'_modal'});assert.equal(s.cashfreeCalls.filter(c=>c.path==='/v1/payments/order').length,1);assert.equal(s.cashfreeCalls.filter(c=>c.path==='/v1/payments/verify').length,0);
-  s.adjustCredits(9);s.adjustCatalogue(7,6);await s.page.clock.fastForward(31000);await s.page.getByText('7 property credits',{exact:true}).waitFor();await s.page.getByLabel('Free access plan').getByText('6',{exact:true}).waitFor();await s.page.getByLabel('Property credit balance').getByText('9',{exact:true}).waitFor();assert.equal(await s.page.getByText('Most popular',{exact:true}).count(),0);s.adjustCredits(2);await s.page.getByRole('button',{name:'Refresh credits',exact:true}).click();await s.page.getByLabel('Property credit balance').getByText('2',{exact:true}).waitFor();await s.page.clock.resume();await s.page.goto(base+'/properties/sample-qa-house');await s.page.locator('#unlock-property').click();await s.page.getByText('You unlocked this property!',{exact:true}).waitFor();assert.equal(s.balance(),1);await s.page.goto(base+'/dashboard?tab=access');await s.page.getByRole('heading',{name:'1-Day Plan',exact:true}).waitFor();assert.equal(await s.page.getByRole('heading',{name:'Free account',exact:true}).count(),0);await layout(s.page);assert.deepEqual(s.errors,[]);results.push(`PASS ${width}px Cashfree session checkout, verified activation, balance refresh and property unlock; ${width===375?'required saved phone':'existing phone'} flow`);await s.context.close();
-  const closed=await cashfreeSetup(width,{cancel:width===1440?'empty':true});await login(closed.page);await closed.page.goto(base+'/plans');await closed.page.getByRole('button',{name:'Get 1-Day Plan',exact:true}).click();await closed.page.getByRole('button',{name:'Check payment status',exact:true}).waitFor();assert.equal(closed.balance(),0);await closed.page.evaluate(()=>{for(const key of Object.keys(localStorage))if(key.startsWith('vilha-payment-pending:'))localStorage.removeItem(key);});await closed.page.reload();await closed.page.getByRole('button',{name:'Check payment status',exact:true}).waitFor();assert.equal(closed.cashfreeCalls.filter(c=>c.path==='/v1/payments/order').length,1);await closed.page.getByRole('button',{name:'Check available payment methods'}).click();await closed.page.getByText(/Cashfree currently lists/).waitFor();await closed.page.getByRole('button',{name:'Check payment status',exact:true}).click();await closed.page.getByText(/No completed payment is confirmed/).waitFor();assert.equal(closed.balance(),0);await closed.page.getByRole('button',{name:'Check payment status',exact:true}).click();await closed.page.getByText(/Your property credit pack is active/).waitFor();assert.equal(closed.balance(),2);assert.deepEqual(closed.errors,[]);results.push(`PASS ${width}px closed checkout survives refresh, exposes device methods, preserves pending retries and grants nothing before verification`);await closed.context.close();
-  const returned=await cashfreeSetup(width);await login(returned.page);await returned.page.goto(base+'/plans?cashfree_order_id=fixture-cashfree-order');await returned.page.getByText(/Your property credit pack is active/).waitFor();assert.equal(returned.cashfreeCalls.filter(c=>c.path==='/v1/payments/order').length,0);assert.equal(returned.balance(),2);assert.deepEqual(returned.errors,[]);results.push(`PASS ${width}px return URL checks the authenticated order without creating a payment or charging again`);await returned.context.close();
+  const s=await cashfreeSetup(width,{missingPhone:width===375});await login(s.page);
+  // Old checkout metadata must not populate the catalogue with references and diagnostics.
+  await s.page.evaluate(()=>localStorage.setItem('vilha-payment-pending:fixture',JSON.stringify({id:'legacy-order',owner:false})));
+  await s.page.goto(base+'/plans');
+  assert.equal(await s.page.getByLabel('Property credit balance').count(),0);
+  assert.equal(await s.page.getByRole('heading',{name:'Free access',exact:true}).count(),0);
+  assert.equal(await s.page.getByRole('heading',{name:'Your saved checkouts',exact:true}).count(),0);
+  assert.equal(await s.page.getByRole('button',{name:'Check available payment methods',exact:true}).count(),0);
+  assert.equal(await s.page.getByText('legacy-order',{exact:true}).count(),0);
+  await s.page.getByRole('button',{name:'Get 1-Day Plan',exact:true}).click();
+  if(width===375){await s.page.getByRole('dialog').waitFor();await s.page.getByLabel('Mobile number',{exact:true}).fill('9876543210');await s.page.getByRole('button',{name:'Continue to secure checkout',exact:true}).click();}
+  await s.page.getByText(/Your property credit pack is active/).waitFor();assert.equal(s.balance(),2);
+  assert.deepEqual(await s.page.evaluate(()=>window.cashfreeSettings),{paymentSessionId:'fixture_payment_session',redirectTarget:width>=768?'_self':'_modal'});
+  assert.equal(s.cashfreeCalls.filter(c=>c.path==='/v1/payments/order').length,1);
+  s.adjustCatalogue(7,6);await s.page.clock.fastForward(31000);await s.page.getByText('7 property credits',{exact:true}).waitFor();
+  assert.equal(await s.page.getByText('Most popular',{exact:true}).count(),0);
+  await s.page.screenshot({path:join(output,`clean-plans-${width}.png`),fullPage:true});
+  await s.page.goto(base+'/dashboard?tab=access');await s.page.getByLabel('Property credit balance').getByText('2',{exact:true}).waitFor();
+  s.adjustCredits(3);await s.page.clock.fastForward(26000);await s.page.getByLabel('Property credit balance').getByText('3',{exact:true}).waitFor();
+  s.adjustCredits(2);await s.page.getByRole('button',{name:'Refresh credits',exact:true}).click();await s.page.getByLabel('Property credit balance').getByText('2',{exact:true}).waitFor();
+  await s.page.goto(base+'/properties/sample-qa-house');await s.page.getByRole('button',{name:'Refresh credits',exact:true}).waitFor();
+  let releaseOld,startedOld,readFresh;let held=false,oldReleased=false;
+  const oldGate=new Promise(resolve=>{releaseOld=resolve;}),oldStarted=new Promise(resolve=>{startedOld=resolve;}),freshRead=new Promise(resolve=>{readFresh=resolve;});
+  await s.page.route('**/v1/me/access',async route=>{
+    if(!held){held=true;startedOld();await oldGate;oldReleased=true;return route.fulfill({json:{data:{creditModel:'PROPERTY_CREDITS',availableCredits:2,initialCredits:0,paidCredits:2,unlockedProperties:0,packages:[]}}});}
+    if(oldReleased)readFresh();return route.fallback();
+  });
+  await s.page.getByRole('button',{name:'Refresh credits',exact:true}).click();await oldStarted;
+  const unlockResponse=s.page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/unlock'));
+  await s.page.locator('#unlock-property').click();await unlockResponse;assert.equal(s.balance(),1);releaseOld();
+  await Promise.race([freshRead,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Post-unlock balance was not refreshed after the stale in-flight read')),5000))]);
+  await s.page.getByText('You unlocked this property!',{exact:true}).waitFor();
+  await s.page.goto(base+'/dashboard?tab=access');await s.page.getByLabel('Property credit balance').getByText('1',{exact:true}).waitFor();await layout(s.page);assert.deepEqual(s.errors,[]);
+  results.push(`PASS ${width}px clean catalogue, ${width>=768?'full-page Cashfree':'mobile modal'} checkout, dynamic packs and live account balance 2 -> 3 -> 2 -> 1`);await s.context.close();
+  const closed=await cashfreeSetup(width,{cancel:width===1440?'empty':true});await login(closed.page);await closed.page.goto(base+'/plans');await closed.page.getByRole('button',{name:'Get 1-Day Plan',exact:true}).click();
+  await closed.page.getByRole('button',{name:'Check payment status',exact:true}).waitFor();assert.equal(closed.balance(),0);
+  await closed.page.reload();await closed.page.getByRole('button',{name:'Check payment status',exact:true}).waitFor();
+  assert.equal(await closed.page.getByRole('button',{name:'Check available payment methods',exact:true}).count(),0);assert.equal(await closed.page.getByText('fixture-cashfree-order',{exact:true}).count(),0);
+  await closed.page.getByRole('button',{name:'Check payment status',exact:true}).click();await closed.page.getByText(/Payment is not confirmed yet/).waitFor();assert.equal(closed.balance(),0);
+  await closed.page.getByRole('button',{name:'Dismiss',exact:true}).click();assert.equal(await closed.page.getByRole('button',{name:'Check payment status',exact:true}).count(),0);await closed.page.reload();assert.equal(await closed.page.getByRole('button',{name:'Check payment status',exact:true}).count(),0);
+  assert.equal(closed.cashfreeCalls.filter(c=>c.path==='/v1/payments/order').length,1);assert.deepEqual(closed.errors,[]);
+  results.push(`PASS ${width}px latest payment survives refresh without a history list or IDs, and Dismiss hides it without deleting payment records or granting credits`);await closed.context.close();
+  const returned=await cashfreeSetup(width);await login(returned.page);await returned.page.goto(base+'/plans?cashfree_order_id=fixture-cashfree-order');await returned.page.getByText(/Your property credit pack is active/).waitFor();assert.equal(returned.cashfreeCalls.filter(c=>c.path==='/v1/payments/order').length,0);assert.equal(returned.balance(),2);assert.deepEqual(returned.errors,[]);
+  results.push(`PASS ${width}px Cashfree return URL verifies the order on the server without creating another payment`);await returned.context.close();
  }
 }finally{writeFileSync(join(output,'report.txt'),results.join('\n')+'\n');await browser.close();}

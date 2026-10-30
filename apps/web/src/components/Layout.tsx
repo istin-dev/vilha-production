@@ -217,8 +217,14 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
 }
 
 export function Layout() {
-  const {profile}=useAuth();
+  const {profile,user,refreshAccess}=useAuth();
   const location = useLocation();
+  const refreshBalance=useRef(refreshAccess);refreshBalance.current=refreshAccess;
+  useEffect(()=>{if(user)void refreshBalance.current();},[location.key,user?.uid]);
+  useEffect(()=>{
+    const resume=(event:PageTransitionEvent)=>{if(event.persisted&&user)void refreshBalance.current();};
+    window.addEventListener('pageshow',resume);return()=>window.removeEventListener('pageshow',resume);
+  },[user?.uid]);
   const isWorkspace = workspacePaths.some((path) => location.pathname.startsWith(path));
   return (
     <div className="flex min-h-dvh flex-col">

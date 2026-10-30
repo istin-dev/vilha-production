@@ -1,5 +1,10 @@
 # Vilha — context for future ChatGPT/Codex sessions
 
+## Plans and authenticator follow-up - 30 October 2026
+
+See [current follow-up report](../docs/plans-authenticator-20261030/README.md). Customer Plans removes saved checkout lists/IDs, eligibility diagnostics, the balance banner and Free access block. Latest-checkout checking stays compact and dismissible. Desktop switches to the documented Cashfree hosted redirect; mobile keeps its modal. The supplied desktop eligibility response includes UPI, but real QR checkout acceptance is still unverified. Balance refresh handles overlapping pre-mutation reads and navigation; no stored balances were changed. Authenticator enrollment now reauthenticates immediately before setup and displays a locally generated QR plus manual key. MFA enforcement remains enabled; actual provider-account enrollment failure is not yet independently reproduced. Read deployment metadata before treating the follow-up as deployed.
+
+
 ## Credits, payment recovery and enquiries - 30 October 2026
 
 Current feature work and evidence are in [the release report](../docs/credit-payment-enquiries-20261030/README.md). Migration 0025 adds participant-only enquiry replies with idempotent sends and permanent parent/reply deletion; existing enquiry data is preserved. Account balances/settings/catalogue refresh from the server; misleading static pack labels are removed. Payment checks are bounded and unresolved order references recover after refresh. Server verification remains mandatory for credits. Cashfree methods diagnostics use device headers and server amounts, not a hardcoded UPI option. Desktop UPI/QR merchant acceptance remains unverified and may require Cashfree account enablement; no code can certify this from mobile availability. API validation: 168 passed, one optional real identity test skipped. Feature release deployed: Worker `34ed2d78-06c5-4524-aaff-2f45ed360775`, Pages `d6a302e2`, migration 0025 in staging/production; live public checks and validated-entry hash match passed. Source commit `05a9e93` was backed up and pushed privately. Existing High key-rotation and off-device DB backup setup findings remain open.
