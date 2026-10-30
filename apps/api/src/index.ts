@@ -1,7 +1,7 @@
 import {jsonObjectBody,RequestBodyError,webhookText} from './lib/requestBody';
 import {stripImageMetadata,InvalidImageContainer,privateImageResponse} from './lib/imageMetadata';
 import { ownerMutationLimits,readLimitedBody,uploadSafetyError } from './lib/uploadLimits';
-import { createCashfreeOrder,cashfreeWebhook,reconcileCashfree,runCashfreeMaintenance } from './lib/cashfree';
+import { createCashfreeOrder,cashfreeWebhook,reconcileCashfree,runCashfreeMaintenance,cashfreeMethods } from './lib/cashfree';
 import { checkoutAvailable } from './lib/paymentAvailability';
 import { LAND_COLUMNS, landDetails, landRequired, LAND_TYPES, ROAD_ACCESS, LAND_DIRECTIONS, BOUNDARIES, APPROVALS, UTILITIES } from './lib/land';
 import { Hono, type Context } from 'hono';
@@ -183,7 +183,7 @@ app.post('/v1/properties/:id/unlock',authenticate,requireVerifiedEmail,async c=>
 });
 app.post('/v1/me/owner',authenticate,requireVerifiedEmail,async c=>{const u=c.get('user');const row=await c.env.DB.prepare('SELECT listing_restricted FROM users WHERE firebase_uid=?').bind(u.uid).first<{listing_restricted:number}>();if(row?.listing_restricted)return c.json({error:{code:'LISTING_RESTRICTED',message:'Listing properties has been disabled for this account. Contact Vilha support.'}},403);if(u.role==='CUSTOMER')await c.env.DB.prepare("UPDATE users SET role='OWNER',updated_at=? WHERE firebase_uid=? AND role='CUSTOMER'").bind(now(),u.uid).run();return c.json({data:{role:u.role==='ADMIN'?'ADMIN':'OWNER'}})});
 app.use('/v1/favourites',authenticate);app.use('/v1/favourites/*',authenticate);app.get('/v1/favourites',async c=>{const [rows,cover]=await Promise.all([c.env.DB.prepare(`SELECT p.*,${coverSql} FROM favourites f JOIN properties p ON p.id=f.property_id WHERE f.user_uid=? AND p.state='APPROVED' ORDER BY f.created_at DESC LIMIT 100`).bind(c.get('user').uid).all<any>(),publicCoverEnabled(c.env.DB)]);return c.json({data:(await publicListings(c,rows.results)).map(item=>({...item,isFavourite:true}))})});app.post('/v1/favourites/:propertyId',async c=>{const u=c.get('user'),p=c.req.param('propertyId');const exists=await c.env.DB.prepare("SELECT 1 FROM properties WHERE id=? AND state='APPROVED'").bind(p).first();if(!exists)return c.json({error:{message:'Property not found'}},404);await c.env.DB.prepare('INSERT OR IGNORE INTO favourites(user_uid,property_id,created_at) VALUES(?,?,?)').bind(u.uid,p,now()).run();return c.json({data:{saved:true}})});app.delete('/v1/favourites/:propertyId',async c=>{await c.env.DB.prepare('DELETE FROM favourites WHERE user_uid=? AND property_id=?').bind(c.get('user').uid,c.req.param('propertyId')).run();return c.body(null,204)});
-app.get('/v1/enquiries',authenticate,async c=>{const u=c.get('user');const column=u.role==='CUSTOMER'?'customer_uid':'owner_uid';const rows=await c.env.DB.prepare(`SELECT e.id,e.message,e.status,e.created_at,p.title,p.slug FROM enquiries e JOIN properties p ON p.id=e.property_id WHERE e.${column}=? ORDER BY e.created_at DESC LIMIT 100`).bind(u.uid).all();return c.json({data:rows.results})});
+app.get('/v1/enquiries',authenticate,async c=>{const u=c.get('user');const rows=await c.env.DB.prepare('SELECT e.id,e.message,e.status,e.created_at,p.title,p.slug FROM enquiries e JOIN properties p ON p.id=e.property_id WHERE e.customer_uid=? OR e.owner_uid=? ORDER BY e.updated_at DESC LIMIT 100').bind(u.uid,u.uid).all();return c.json({data:rows.results})});
 
 app.use('/v1/properties/:id/enquiries',authenticate,requireVerifiedEmail);app.post('/v1/properties/:id/enquiries',async c=>{const rl=await rateLimit(c,'enquiry',8,3_600_000);if(!rl.allowed)return c.json({error:{message:'Too many enquiries. Try again later.'}},429);const parsed=enquiryInput.safeParse(await c.req.json().catch(()=>null));if(!parsed.success)return c.json({error:{message:parsed.error.issues[0]?.message}},400);const p=await c.env.DB.prepare("SELECT owner_uid FROM properties WHERE id=? AND state='APPROVED'").bind(c.req.param('id')).first<{owner_uid:string}>();if(!p)return c.json({error:{message:'Property not found'}},404);if(p.owner_uid===c.get('user').uid)return c.json({error:{message:'You cannot enquire about your own property'}},400);const access=await propertyAccess(c,c.req.param('id')!);if(!access.unlocked)return c.json({error:{code:'PROPERTY_LOCKED',message:'Unlock this property before sending an enquiry'}},403);const stamp=now();await c.env.DB.prepare("INSERT INTO enquiries(id,property_id,customer_uid,owner_uid,message,status,created_at,updated_at) VALUES(?,?,?,?,?,'OPEN',?,?)").bind(id(),c.req.param('id'),c.get('user').uid,p.owner_uid,parsed.data.message,stamp,stamp).run();return c.json({data:{sent:true}},201)});
 
@@ -283,11 +283,32 @@ app.post('/v1/payments/webhook',async c=>{if(!c.env.RAZORPAY_WEBHOOK_SECRET)retu
   }
   return c.json({ok:true})});
 
+// Restore unresolved purchases after a refresh, a closed checkout or a lost browser session.
+app.get('/v1/me/payment-orders',authenticate,async c=>{
+  const rows=await c.env.DB.prepare(`SELECT provider_order_id id,purchased_name name,purchased_mode mode,amount_minor amount,status,created_at createdAt
+    FROM payments WHERE user_uid=? AND provider='CASHFREE' AND cashfree_mode=? AND access_revoked_at IS NULL
+    AND status IN ('CREATED','AUTHORIZED') ORDER BY created_at DESC LIMIT 10`)
+    .bind(c.get('user').uid,c.env.CASHFREE_MODE??'sandbox').all();
+  return c.json({data:rows.results});
+});
+
+app.get('/v1/payments/:orderId/methods',authenticate,async c=>{
+  const user=c.get('user');
+  const payment=await c.env.DB.prepare("SELECT user_uid,amount_minor,cashfree_mode FROM payments WHERE provider='CASHFREE' AND provider_order_id=? AND (user_uid=? OR ?='ADMIN')")
+    .bind(c.req.param('orderId'),user.uid,user.role).first<any>();
+  if(!payment)return c.json({error:{message:'Order not found'}},404);
+  if(payment.cashfree_mode!==c.env.CASHFREE_MODE)return c.json({error:{message:'This order belongs to a different payment environment.'}},409);
+  const limit=await rateLimit(c,'cashfree-methods',10,60000);
+  if(!limit.allowed)return c.json({error:{message:'Please wait before checking payment methods again.'}},429);
+  try{return c.json({data:await cashfreeMethods(c.env,payment.amount_minor,c.req.header('user-agent')||'')});}
+  catch{return c.json({error:{message:'Cashfree payment methods could not be checked. Please try again or contact support.'}},503);}
+});
+
 app.get('/v1/payments/:orderId/status',authenticate,async c=>{
   const orderId=c.req.param('orderId'),uid=c.get('user').uid;
   const payment=await c.env.DB.prepare("SELECT * FROM payments WHERE user_uid=? AND (provider_order_id=? OR (provider='RAZORPAY' AND razorpay_order_id=?))").bind(uid,orderId,orderId).first<any>();
   if(!payment)return c.json({error:{code:'NOT_FOUND',message:'Order not found'}},404);
-  if(payment.provider==='CASHFREE')try{await reconcileCashfree(c.env,payment);}catch{return c.json({error:{code:'CONFIRMATION_PENDING',message:'Payment confirmation is temporarily unavailable. Please check again shortly.'}},503);}
+  if(payment.provider==='CASHFREE')try{await reconcileCashfree(c.env,payment,7500);}catch{return c.json({error:{code:'CONFIRMATION_PENDING',message:'Payment confirmation is temporarily unavailable. Please check again shortly.'}},503);}
   const row=await c.env.DB.prepare("SELECT p.status,p.purchased_mode,p.provider,s.expires_at,s.status subscription_status FROM payments p LEFT JOIN subscriptions s ON s.payment_id=p.id WHERE p.id=?").bind(payment.id).first<any>();
   return c.json({data:{status:row.status,active:row.subscription_status==='ACTIVE'&&Boolean(row.expires_at&&row.expires_at>now()),expiresAt:row.expires_at,owner:row.purchased_mode==='LISTING_ALLOWANCE',provider:row.provider}});
 });

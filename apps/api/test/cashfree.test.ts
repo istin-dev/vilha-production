@@ -265,3 +265,49 @@ describe('Cashfree checkout and verified credit activation',()=>{
   const own=(await (await request('/v1/me/subscriptions','customer')).json() as any).data;expect(own[0]).toMatchObject({orderId:order.orderId,paymentId:'1453995084705707520',provider:'CASHFREE'});expect((await (await request('/v1/me/subscriptions','owner')).json() as any).data).toHaveLength(0);
  });
 });
+
+
+describe('recoverable payment checks and device eligibility',()=>{
+ it('restores only the signed-in account unresolved orders in the current environment',async()=>{
+   const order=await create();
+   const result=await request('/v1/me/payment-orders','customer');expect(result.status).toBe(200);
+   const data=(await result.json() as any).data;
+   expect(data.map((r:any)=>r.id)).toContain(order.orderId);
+   expect(JSON.stringify(data)).not.toContain('paymentSessionId');expect(JSON.stringify(data)).not.toContain('fixture_cashfree_secret');
+   expect((await (await request('/v1/me/payment-orders','owner')).json() as any).data).toEqual([]);
+   expect((await request('/v1/me/payment-orders','')).status).toBe(401);
+   sqlite.prepare("UPDATE payments SET status='FAILED' WHERE provider_order_id=?").run(order.orderId);
+   expect((await (await request('/v1/me/payment-orders','customer')).json() as any).data).toEqual([]);
+ });
+ it('keeps a recoverable order without granting credits when verification fails',async()=>{
+   const order=await create();upstream.mockRejectedValue(new Error('Network timeout'));
+   expect((await request(`/v1/payments/${order.orderId}/status`,'customer')).status).toBe(503);
+   expect(row(order.orderId).status).toBe('CREATED');
+   expect(sqlite.prepare("SELECT COUNT(*) n FROM credit_lots WHERE source='PURCHASE'").get()?.n).toBe(0);
+   expect((await (await request('/v1/me/payment-orders','customer')).json() as any).data).toHaveLength(1);
+   expect((await request(`/v1/payments/${order.orderId}/status`,'owner')).status).toBe(404);
+ });
+ it.each([
+   ['desktop','windows','edge','Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537 Edg/130'],
+   ['mobile','android','chrome','Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile Safari/537'],
+ ])('queries %s eligibility with server amount, and never creates or captures a payment',async(device,os,browser,ua)=>{
+   const order=await create();let query:any,headers:any;
+   upstream.mockImplementation(async(url:any,options:any)=>{
+     expect(String(url)).toContain('/eligibility/payment_methods');query=JSON.parse(options.body);headers=options.headers;
+     return Response.json([{entity_type:'payment_methods',entity_value:'upi',eligibility:device==='mobile',entity_details:{private_value:'never exposed'}}]);
+   });
+   const response=await request(`/v1/payments/${order.orderId}/methods`,'customer','GET',undefined,{'user-agent':ua});
+   expect(response.status).toBe(200);const data=(await response.json() as any).data;
+   expect(data).toEqual({device,methods:[{method:'upi',eligible:device==='mobile'}]});
+   expect(query).toEqual({queries:{amount:order.amount/100}});
+   expect(headers['x-client-device']).toBe(device);expect(headers['x-client-os']).toBe(os);expect(headers['x-client-browser']).toBe(browser);
+   expect(headers['x-client-rendering-type']).toBe(device==='mobile'?'mweb':undefined);
+   expect(row(order.orderId).status).toBe('CREATED');
+   expect((await request(`/v1/payments/${order.orderId}/methods`,'owner')).status).toBe(404);
+ });
+ it('fails safely on malformed eligibility and mismatched environment',async()=>{
+   const order=await create();upstream.mockResolvedValue(Response.json({secret:'not exposed'}));
+   const response=await request(`/v1/payments/${order.orderId}/methods`,'customer');expect(response.status).toBe(503);expect(await response.text()).not.toContain('not exposed');
+   env.CASHFREE_MODE='production';expect((await request(`/v1/payments/${order.orderId}/methods`,'customer')).status).toBe(409);
+ });
+});

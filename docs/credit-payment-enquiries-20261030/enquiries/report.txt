@@ -1,0 +1,4 @@
+PASS 375px CUSTOMER can read, reply and confirm permanent deletion; text and mobile layout render correctly (API fixtures; database cascade tested separately)
+PASS 375px OWNER can read, reply and confirm permanent deletion; text and mobile layout render correctly (API fixtures; database cascade tested separately)
+PASS 1440px CUSTOMER can read, reply and confirm permanent deletion; text and mobile layout render correctly (API fixtures; database cascade tested separately)
+PASS 1440px OWNER can read, reply and confirm permanent deletion; text and mobile layout render correctly (API fixtures; database cascade tested separately)

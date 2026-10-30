@@ -30,24 +30,30 @@ export function usePageMeta(title: string, description = DEFAULT_DESCRIPTION, op
 }
 
 let configPromise: Promise<SiteConfig> | null = null;
+let configFetchedAt=0;
 const fallbackConfig: SiteConfig = {
   district: 'Villupuram', freeProperties: 5, ownerListingLimitEnabled: false, ownerFreeQuota: 5, maxPropertyImages: 10, maxUploadBytes: 1_400_000,
   publicCoverPhoto: true, turnstileRequired: false, paymentsEnabled: false,
 };
 
-/** Public marketplace configuration (district, limits). Fetched once per page load. */
+/** Public marketplace configuration (district, limits). Refreshed while visible and when returning to the page. */
 export function useConfig() {
   const [config, setConfig] = useState<SiteConfig>(fallbackConfig);
   useEffect(() => {
-    configPromise ??= api<SiteConfig>('/v1/config').catch(() => {
-      configPromise = null;
-      return fallbackConfig;
-    });
     let alive = true;
-    void configPromise.then((value) => {
-      if (alive) setConfig({ ...value, district: value.district === 'CLIENT_DISTRICT' ? fallbackConfig.district : value.district });
-    });
-    return () => { alive = false; };
+    const update=()=>{
+      if(document.visibilityState==='hidden')return;
+      if(!configPromise||Date.now()-configFetchedAt>15000){
+        configFetchedAt=Date.now();
+        configPromise=api<SiteConfig>('/v1/config',{cache:'no-store',signal:AbortSignal.timeout(10000)}).catch(()=>{configPromise=null;return fallbackConfig;});
+      }
+      void configPromise.then(value=>{if(alive)setConfig({...value,district:value.district==='CLIENT_DISTRICT'?fallbackConfig.district:value.district});});
+    };
+    update();
+    const timer=window.setInterval(update,30000);
+    window.addEventListener('focus',update);
+    document.addEventListener('visibilitychange',update);
+    return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);};
   }, []);
   return config;
 }

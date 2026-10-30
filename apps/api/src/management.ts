@@ -1,3 +1,4 @@
+import {enquiries} from './lib/enquiries';
 import {privateImageResponse} from './lib/imageMetadata';
 import { deleteFirebaseUser, firebaseAdminConfigured } from './lib/firebaseAdmin';
 import {runCashfreeMaintenance} from './lib/cashfree';
@@ -12,6 +13,7 @@ import { decodeAmenities, decodeNearby, decodeOpenSides } from './lib/db';
 export const management=new Hono<{Bindings:Env;Variables:Variables}>();
 management.use('/v1/manage/*',authenticate,requireRole('ADMIN'));
 management.use('/v1/workspace/*',authenticate);
+management.route('/',enquiries);
 management.use('/v1/workspace/listings/*',listingMutationGuard,ownerMutationLimits);
 management.use('/v1/manage/users/:uid/*',async(c,next)=>{
  if(c.req.method==='DELETE'){await next();return;}

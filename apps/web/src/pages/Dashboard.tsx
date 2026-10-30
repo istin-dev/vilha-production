@@ -1,3 +1,4 @@
+import {EnquiryConversation} from '../components/EnquiryConversation';
 import { UnlockedProperties } from '../components/UnlockedProperties';
 import { ArrowRight, Building2, Eye, Gift, GitCompareArrows, Heart, Inbox, LayoutDashboard, Pencil, Plus, Search, Ticket, Trash2, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -10,14 +11,12 @@ import { api, errorMessage } from '../lib/api';
 import { date, money, moneyShort, relativeDate } from '../lib/format';
 import { useConfig, usePageMeta } from '../lib/hooks';
 import { CreditBalance, dateTime } from '../components/CreditBalance';
-import type { AccessSummary, PlanPurchase, Property } from '../types';
+import type { PlanPurchase, Property } from '../types';
 
 type Listing = { id: string; slug: string; title: string; locality: string; state: string; rejection_reason: string | null; price_minor: number; updated_at: string };
 type Enquiry = { id: string; title: string; slug: string; message: string; status: string; customer_name: string; owner_name: string; owner_uid: string; customer_uid: string; created_at: string };
-type Access = AccessSummary;
-
-type Data = { saved: Property[]; enquiries: Enquiry[]; access: Access | null; listings: Listing[] };
-const emptyData: Data = { saved: [], enquiries: [], access: null, listings: [] };
+type Data = { saved: Property[]; enquiries: Enquiry[]; listings: Listing[] };
+const emptyData: Data = { saved: [], enquiries: [], listings: [] };
 
 const listingFilters = [
   { value: 'ALL', label: 'All' },
@@ -29,7 +28,7 @@ const listingFilters = [
 ];
 
 export function Dashboard() {
-  const { user, profile, token, refresh } = useAuth();
+  const { user, profile, token, refresh, access } = useAuth();
   const { freeProperties } = useConfig();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') || 'overview';
@@ -40,6 +39,8 @@ export function Dashboard() {
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busyId, setBusyId] = useState('');
   const [archive, setArchive] = useState<Listing | null>(null);
+  const [conversation,setConversation]=useState<Enquiry|null>(null);
+  const [deleteEnquiry,setDeleteEnquiry]=useState<Enquiry|null>(null);
   const [listingFilter, setListingFilter] = useState('ALL');
   const [enquiryView, setEnquiryView] = useState<'received' | 'sent'>(isOwner ? 'received' : 'sent');
   usePageMeta('Dashboard', undefined, { noindex: true });
@@ -48,13 +49,12 @@ export function Dashboard() {
     setLoadError('');
     try {
       const t = await token();
-      const [saved, enquiries, access, listings] = await Promise.all([
+      const [saved, enquiries, listings] = await Promise.all([
         api<Property[]>('/v1/favourites', {}, t),
         api<Enquiry[]>('/v1/workspace/enquiries', {}, t),
-        api<Access>('/v1/me/access', {}, t),
         isOwner ? api<Listing[]>('/v1/owner/properties', {}, t) : Promise.resolve([]),
       ]);
-      setData({ saved, enquiries, access, listings });
+      setData({ saved, enquiries, listings });
     } catch (error) {
       setLoadError(errorMessage(error));
     } finally {
@@ -162,6 +162,7 @@ export function Dashboard() {
             ) : <StatusBadge value={enquiry.status} />}
           </div>
           <p className="mt-3 whitespace-pre-line rounded-xl bg-canvas p-4 text-[15px] leading-relaxed text-text">{enquiry.message}</p>
+          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-outline btn-sm" onClick={()=>setConversation(enquiry)}>View conversation / Reply</button><button type="button" className="btn btn-danger-outline btn-sm" onClick={()=>setDeleteEnquiry(enquiry)}><Trash2/>Delete</button></div>
         </li>
       ))}
     </ul>
@@ -174,6 +175,9 @@ export function Dashboard() {
   );
 
   return (
+    <>
+    {conversation&&<EnquiryConversation key={conversation.id} enquiry={conversation} onClose={()=>setConversation(null)} onChanged={load}/>}
+    {deleteEnquiry&&<ConfirmDialog title="Delete conversation?" description="This permanently deletes this enquiry and every reply from the database for both people. It cannot be undone." confirmLabel="Delete permanently" onClose={()=>setDeleteEnquiry(null)} onConfirm={async()=>{await api(`/v1/workspace/enquiries/${encodeURIComponent(deleteEnquiry.id)}`,{method:'DELETE'},await token());await load();}}/>}
     <Workspace
       eyebrow="Your account"
       title={title}
@@ -201,11 +205,11 @@ export function Dashboard() {
                 ) : (
                   <>
                     <Metric label="Enquiries sent" value={sent.length} icon={Inbox} />
-                    <Metric label="Free credits left" value={data.access?.initialCredits??0} hint="Starter and admin-added credits" icon={Gift} />
+                    <Metric label="Unlocked properties" value={access?.unlockedProperties??'--'} icon={Eye} />
                   </>
                 )}
                 <Metric label="Saved" value={data.saved.length} hint="On your shortlist" icon={Heart} />
-                <Metric label="Available credits" value={data.access?.availableCredits??0} hint="Each property unlock is separate" icon={Ticket} />
+                <Metric label="Available credits" value={access?.availableCredits??'--'} hint="Each property unlock is separate" icon={Ticket} />
               </div>
 
               {isOwner && data.listings.some((l) => l.state === 'REJECTED') && (
@@ -332,6 +336,7 @@ export function Dashboard() {
         />
       )}
     </Workspace>
+    </>
   );
 }
 
@@ -342,15 +347,19 @@ function MyPlan() {
   const [purchases, setPurchases] = useState<PlanPurchase[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
+    let alive=true;
     void refreshAccess();
-    void (async () => {
-      try {
-        const rows = await api<PlanPurchase[]>('/v1/me/subscriptions', {}, await token());
-        setPurchases(Array.isArray(rows) ? rows : []);
-      } catch (err) {
-        setError(errorMessage(err));
-      }
-    })();
+    const load=async()=>{
+      if(document.visibilityState==='hidden')return;
+      try{
+        const rows=await api<PlanPurchase[]>('/v1/me/subscriptions',{cache:'no-store',signal:AbortSignal.timeout(10000)},await token());
+        if(alive){setPurchases(Array.isArray(rows)?rows:[]);setError('');}
+      }catch(err){if(alive)setError(errorMessage(err));}
+    };
+    void load();const timer=window.setInterval(()=>void load(),30000);
+    const focus=()=>void load();window.addEventListener('focus',focus);
+    return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',focus);};
+    // Balance refreshes do not need to restart the purchase-history timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -360,9 +369,9 @@ function MyPlan() {
     <div className="space-y-6">
       <CreditBalance/>
         <section className="panel">
-          <p className="eyebrow">Current plan</p>
-          <h2 className="mt-2 text-2xl font-extrabold">Free account</h2>
-          <p className="mt-2 text-muted">Browse cover photos, prices and amenities free. Use credits to unlock individual properties. FREE properties need no credits, and an unlocked property costs no more credits unless an administrator locks it again.</p>
+          <p className="eyebrow">Your credit packs</p>
+          <h2 className="mt-2 text-2xl font-extrabold">{access?access.packages.length?access.packages.map(pack=>pack.name).join(' + '):'No active paid credit pack':accessLoading?'Loading your packs...':'Pack information unavailable'}</h2>
+          <p className="mt-2 text-muted">View your available credits, active packs and purchase history here.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/plans" className="btn btn-primary">Get property credits<ArrowRight /></Link>
             <Link to="/properties?free=true" className="btn btn-outline"><Gift />Free-to-view properties</Link>

@@ -1,10 +1,11 @@
+import {PaymentMethodsCheck} from '../components/PaymentMethodsCheck';
 import { paymentAvailability } from '../lib/policies';
 import { Building2, Check, CheckCircle2, Clock, ShieldCheck, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { CardSkeletonGrid, ErrorState, Modal, Notice } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
+import { api, ApiError, errorMessage } from '../lib/api';
 import { CreditBalance } from '../components/CreditBalance';
 import { date, money } from '../lib/format';
 import { useConfig, usePageMeta } from '../lib/hooks';
@@ -38,13 +39,14 @@ function loadCheckout() {
   });
 }
 
-const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+type PendingOrder={id:string;owner:boolean;name?:string;createdAt?:string};
+const pendingKey=(uid:string)=>`vilha-payment-pending:${uid}`;
 
 export function Plans() {
   const { user, profile, token, access, accessLoading, refreshAccess,refresh } = useAuth();
   // Until we know whether the member has a plan, show placeholders rather than buy buttons.
   const waitingForAccess = accessLoading && !access;
-  const { paymentsEnabled,paymentProvider, initialPropertyCredits=4,freePropertyCount=0 } = useConfig();
+  const { paymentsEnabled,paymentProvider, initialPropertyCredits,freePropertyCount } = useConfig();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -53,37 +55,87 @@ export function Plans() {
   const [busy, setBusy] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [phonePlan,setPhonePlan]=useState<Plan|null>(null),[phone,setPhone]=useState(''),[phoneError,setPhoneError]=useState('');
-  const [pendingOrder,setPendingOrder]=useState<{id:string;owner:boolean}|null>(null);
+  const [pendingOrder,setPendingOrder]=useState<PendingOrder|null>(null);
+  const [unresolved,setUnresolved]=useState<PendingOrder[]>([]);
+  const checkVersion=useRef(0);
+  const identity=useRef(user?.uid);identity.current=user?.uid;
   const resumed=useRef('');
   const returnOrder=new URLSearchParams(location.search).get('cashfree_order_id');
   usePageMeta('Plans', 'Browse properties free. Compare tax-inclusive property credit packs and credit validity on Vilha.');
 
   const load = useCallback(() => {
     setError('');
-    api<Plan[]>('/v1/plans').then(setPlans).catch((err) => setError(errorMessage(err)));
+    api<Plan[]>('/v1/plans',{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(setPlans).catch((err) => setError(errorMessage(err)));
   }, []);
-  useEffect(load, [load]);
+  useEffect(()=>{
+    load();
+    const update=()=>{if(document.visibilityState==='visible')load();};
+    const timer=window.setInterval(update,30000);window.addEventListener('focus',update);
+    return()=>{clearInterval(timer);window.removeEventListener('focus',update);};
+  }, [load]);
   // Refresh the plan summary once a purchase is confirmed.
   useEffect(() => {
     if (status.kind === 'active') void refreshAccess();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status.kind]);
 
-  /** The server verifies provider status; browser checkout messages never grant credits. */
-  const confirm = async (orderId: string, owner: boolean) => {
-    setPendingOrder({id:orderId,owner});setStatus({kind:'waiting',plan:'credit pack'});
-    for (let attempt = 0; attempt < 20; attempt++) {
-      await wait(attempt < 5 ? 1500 : 3000);
-      try {
-        const result = await api<{ status: string; active: boolean; expiresAt: string | null;owner?:boolean }>(`/v1/payments/${encodeURIComponent(orderId)}/status`, {}, await token());
-        if (result.active) return setStatus({ kind: 'active', owner:result.owner??owner, expiresAt: result.expiresAt });
-        if(result.status==='CAPTURED'&&result.expiresAt&&result.expiresAt<=new Date().toISOString())return setStatus({kind:'expired',expiresAt:result.expiresAt});
-        if (result.status === 'FAILED') return setStatus({ kind: 'error', message: 'The payment was not completed. If your account was debited, check your payment status or contact support before trying again.' });
-        if (result.status === 'REFUNDED')return setStatus({kind:'error',message:'This payment has been refunded. Check your dashboard or contact support for details.'});
-      } catch { /* keep polling */ }
-    }
-    setStatus({ kind: 'pending', message: 'Your payment is awaiting confirmation from the payment provider. It usually activates within a few minutes — refresh this page or check your dashboard shortly.' });
+  const remember=(order:PendingOrder)=>{
+    setPendingOrder(order);
+    if(user)try{localStorage.setItem(pendingKey(user.uid),JSON.stringify(order));}catch{/* Account history also restores pending orders. */}
   };
+  const forget=(id:string)=>{
+    setUnresolved(rows=>rows.filter(row=>row.id!==id));setPendingOrder(current=>current?.id===id?null:current);
+    if(user)try{const saved=JSON.parse(localStorage.getItem(pendingKey(user.uid))||'null');if(saved?.id===id)localStorage.removeItem(pendingKey(user.uid));}catch{/* Optional cache. */}
+  };
+  const restoreOrders=async()=>{
+    const uid=user?.uid;if(!uid)return;
+    try{
+      const rows=await api<{id:string;name:string;mode:string;createdAt:string}[]>('/v1/me/payment-orders',{signal:AbortSignal.timeout(10000)},await token());
+      if(identity.current===uid)setUnresolved(rows.map(row=>({...row,owner:row.mode==='LISTING_ALLOWANCE'})));
+    }catch{/* Retry is available when the connection returns. */}
+  };
+  // One bounded check per action. Closing a checkout is never evidence of failed payment.
+  const confirm = async (orderId: string, owner: boolean) => {
+    if(!user)return;
+    const uid=user.uid,version=++checkVersion.current;
+    remember({id:orderId,owner});setStatus({kind:'waiting',plan:'credit pack'});
+    try {
+      const result=await api<{status:string;active:boolean;expiresAt:string|null;owner?:boolean}>(`/v1/payments/${encodeURIComponent(orderId)}/status`,{signal:AbortSignal.timeout(12000)},await token());
+      if(identity.current!==uid||version!==checkVersion.current)return;
+      if(result.active){forget(orderId);setStatus({kind:'active',owner:result.owner??owner,expiresAt:result.expiresAt});return;}
+      if(result.status==='CAPTURED'&&result.expiresAt&&result.expiresAt<=new Date().toISOString()){forget(orderId);setStatus({kind:'expired',expiresAt:result.expiresAt});return;}
+      if(result.status==='FAILED'||result.status==='REFUNDED'){
+        forget(orderId);setStatus({kind:'error',message:result.status==='REFUNDED'?'This payment was refunded. Contact support if you need help.':'This order has ended without a completed payment. You can choose a pack again. If you were debited, contact support with your order reference.'});return;
+      }
+      setStatus({kind:'pending',message:'No completed payment is confirmed for this order yet. If you closed checkout without paying, you can choose a pack again. If money was debited, check this order again before paying again.'});
+    }catch(error){
+      if(identity.current!==uid||version!==checkVersion.current)return;
+      if(error instanceof ApiError&&(error.status===404||error.status===403)){forget(orderId);setStatus({kind:'error',message:error.message});return;}
+      setStatus({kind:'pending',message:'We could not confirm this payment right now. Your order is saved below. Please check again; do not pay again if money was debited.'});
+    }
+  };
+
+  useEffect(()=>{
+    const uid=user?.uid;let alive=true;checkVersion.current++;resumed.current='';
+    setPendingOrder(null);setUnresolved([]);setBusy('');setStatus({kind:'idle'});
+    if(!uid)return;
+    try{
+      const saved=JSON.parse(localStorage.getItem(pendingKey(uid))||'null');
+      if(saved&&typeof saved.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(saved.id)){
+        setPendingOrder({id:saved.id,owner:saved.owner===true});
+        setStatus({kind:'pending',message:'Your previous checkout is saved. Check its payment status below.'});
+      }
+    }catch{/* Ignore invalid local data: the server remains authoritative. */}
+    void (async()=>{
+      try{
+        const rows=await api<{id:string;name:string;mode:string;createdAt:string}[]>('/v1/me/payment-orders',{signal:AbortSignal.timeout(10000)},await token());
+        if(alive&&identity.current===uid)setUnresolved(rows.map(row=>({...row,owner:row.mode==='LISTING_ALLOWANCE'})));
+      }catch{/* A saved local reference still offers retry during a network outage. */}
+    })();
+    return()=>{alive=false;checkVersion.current++;};
+    // Identity changes clear the previous account's UI; token refreshes must not clear it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[user?.uid]);
 
   useEffect(()=>{
     if(!returnOrder||!user||accessLoading||resumed.current===returnOrder)return;
@@ -100,16 +152,19 @@ export function Plans() {
   };
 
   const beginCheckout=async(plan:Plan)=>{
+    const checkoutUid=user?.uid;
     setBusy(plan.id);
     setStatus({ kind: 'idle' });
     try {
       const order = await api<Order>('/v1/payments/order', { method: 'POST', body: JSON.stringify({ planId: plan.id }) }, await token());
+      if(identity.current!==checkoutUid)return;
       if(order.provider==='CASHFREE'){
-        setPendingOrder({id:order.orderId,owner:plan.audience==='OWNER'});
+        remember({id:order.orderId,owner:plan.audience==='OWNER'});
         await loadCashfree();if(!window.Cashfree)throw new Error('Secure checkout is unavailable.');
         const result=await window.Cashfree({mode:order.mode}).checkout({paymentSessionId:order.paymentSessionId,redirectTarget:'_modal'});
+        if(identity.current!==checkoutUid)return;
         setBusy('');
-        if(result?.error){setStatus({kind:'pending',message:'Checkout was closed or did not finish. Check the payment status before trying again if your account was debited.'});return;}
+        if(result?.error||!result?.paymentDetails){setStatus({kind:'pending',message:'Checkout closed. No payment is assumed. If you paid, use Check payment status below. Otherwise, you can choose a pack again.'});return;}
         await confirm(order.orderId,plan.audience==='OWNER');return;
       }
       await loadCheckout();
@@ -142,47 +197,38 @@ export function Plans() {
       });
       checkout.open();
     } catch (err) {
+      if(identity.current!==checkoutUid)return;
       setBusy('');
       setStatus({ kind: 'error', message: errorMessage(err) });
+      void restoreOrders();
     }
   };
 
   const customerPlans = (plans ?? []).filter((p) => p.audience === 'CUSTOMER');
   const ownerPlans = (plans ?? []).filter((p) => p.audience === 'OWNER');
-  const paid = customerPlans.filter((p) => p.priceMinor > 0);
-  const popular = paid.length >= 3 ? paid[1]!.id : paid[0]?.id;
 
   const planCard = (plan: Plan) => {
     const isFree = plan.priceMinor === 0;
     const isOwnerPlan = plan.audience === 'OWNER';
-    const isCurrent = false;
-    // While an unlimited plan is active, other access plans can be bought only after it ends.
-    const blockedByActive = false;
-    const highlight = isCurrent || plan.id===popular;
-    const perDay = !isFree && plan.durationDays > 0 ? Math.round(plan.priceMinor / plan.durationDays) : 0;
     const features = isFree
       ? [`FREE properties use no credits`, 'Save properties to your shortlist', 'List your own property free']
       : isOwnerPlan
         ? [`${plan.listingAllowance} more active listings`, 'Same review and publishing', `Valid for ${plan.durationDays} days, no auto-renew`]
         : [`${plan.creditLimit} property credits`, 'Unlock individual properties', 'Photos and contact details for each unlocked property', `Unused credits valid for ${plan.durationDays*24} hours from payment`, 'No repeat charge while access is unlocked'];
     return (
-      <section key={plan.id} className={`relative flex flex-col rounded-[22px] border bg-white p-6 ${isCurrent ? 'border-success ring-2 ring-success/30 shadow-[var(--shadow-lift)]' : highlight ? 'border-ink shadow-[var(--shadow-lift)]' : 'border-line'}`}>
-        {isCurrent ? <span className="badge absolute -top-3 left-6 bg-success text-white"><CheckCircle2 />Your plan</span> : highlight && <span className="badge badge-dark absolute -top-3 left-6">Most popular</span>}
+      <section key={plan.id} className="relative flex flex-col rounded-[22px] border border-line bg-white p-6">
+
         <h3 className="text-lg font-bold">{plan.name}</h3>
         <p className="mt-4 text-[2.2rem] font-extrabold leading-none tracking-tight">{isFree ? 'Free' : money(plan.priceMinor)}</p>
         <p className="mt-2 text-sm text-muted">{isFree ? 'Included with every account' : `${plan.durationDays*24} hours - taxes included`}</p>
-        {plan.description && !isFree && <p className="mt-3 text-sm text-muted">{plan.description}</p>}
+        {plan.description && isOwnerPlan && !isFree && <p className="mt-3 text-sm text-muted">{plan.description}</p>}
         <ul className="mt-6 flex-1 space-y-3 text-[15px]">
           {features.map((feature) => <li key={feature} className="flex gap-2.5"><Check className="mt-0.5 size-[18px] shrink-0 text-brand-strong" />{feature}</li>)}
         </ul>
         {isFree ? (
           user ? <Link to="/properties?free=true" className="btn btn-outline mt-7">See free properties</Link> : <Link to="/register" className="btn btn-outline mt-7">Create free account</Link>
-        ) : isCurrent ? (
-          <span className="btn mt-7 cursor-default bg-success-soft text-success" aria-disabled="true"><CheckCircle2 />Active until {'your account'}</span>
-        ) : blockedByActive ? (
-          <span className="btn btn-outline mt-7 cursor-not-allowed opacity-70" aria-disabled="true" title="You already have an active plan">Use current contacts first</span>
         ) : (
-          <button type="button" className={`btn mt-7 ${highlight ? 'btn-accent' : 'btn-primary'}`} disabled={Boolean(busy) || status.kind === 'waiting' || !paymentsEnabled} onClick={() => buy(plan)}>
+          <button type="button" className="btn btn-primary mt-7" disabled={Boolean(busy) || status.kind === 'waiting' || !paymentsEnabled} onClick={() => buy(plan)}>
             {busy === plan.id && <span className="spinner" />}{!paymentsEnabled ? 'Purchases currently unavailable' : user ? `Get ${plan.name}` : 'Sign in to buy'}
           </button>
         )}
@@ -214,7 +260,14 @@ export function Plans() {
         {status.kind === 'active' && <Notice tone="success" className="mb-6">{status.owner ? 'Your extra listings are ready.' : `Your property credit pack is active${status.expiresAt ? ` until ${date(status.expiresAt)}` : ''}.`} <Link to={status.owner ? '/list-property' : '/properties'} className="link">{status.owner ? 'Add a listing' : 'Start browsing'}</Link></Notice>}
         {status.kind === 'pending' && <Notice tone="warning" className="mb-6">{status.message}</Notice>}
         {status.kind==='expired'&&<Notice tone="info" className="mb-6">This payment was confirmed. Its credit pack expired on {date(status.expiresAt)}. Properties you already unlocked remain available unless access was locked. <Link className="link" to="/dashboard?tab=plan">View your purchases</Link></Notice>}
-        {status.kind==='pending'&&pendingOrder&&<button type="button" className="btn btn-outline mb-6" onClick={()=>void confirm(pendingOrder.id,pendingOrder.owner)}>Check payment status</button>}
+        {(pendingOrder||unresolved.length>0)&&<section className="mb-6 rounded-2xl border border-line bg-white p-5" aria-label="Saved checkouts">
+          <h2 className="font-bold">Your saved checkouts</h2>
+          <p className="mt-1 text-sm text-muted">An unfinished checkout does not add credits or prevent another purchase.</p>
+          {[...(pendingOrder?[pendingOrder]:[]),...unresolved.filter(row=>row.id!==pendingOrder?.id)].map(order=><div key={order.id} className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0"><p className="text-sm font-semibold">{order.name||'Credit pack'}</p><p className="break-all font-mono text-xs text-muted">{order.id}</p><PaymentMethodsCheck orderId={order.id}/></div>
+            <button type="button" className="btn btn-outline btn-sm" disabled={status.kind==='waiting'} onClick={()=>void confirm(order.id,order.owner)}>{status.kind==='waiting'&&pendingOrder?.id===order.id?'Checking...':'Check payment status'}</button>
+          </div>)}
+        </section>}
         {returnOrder&&!user&&<Notice tone="info" className="mb-6">Sign in to the purchasing account to check this payment. <Link className="link" to="/login" state={{from:location.pathname+location.search}}>Sign in</Link></Notice>}
         {status.kind === 'error' && <Notice tone="error" className="mb-6" onDismiss={() => setStatus({ kind: 'idle' })}>{status.message}</Notice>}
         {!paymentsEnabled && plans && <Notice tone="info" className="mb-6">{paymentAvailability} You can browse plan prices and use the free features. No payment is being collected.</Notice>}
@@ -224,8 +277,8 @@ export function Plans() {
             <section className="mb-6 rounded-[22px] border border-line bg-white p-6" aria-label="Free access plan">
               <h2 className="text-lg font-bold">Free access</h2>
               <p className="mt-2 text-3xl font-extrabold">Free</p>
-              <p className="mt-3"><strong>{initialPropertyCredits}</strong> initial credits for new accounts</p>
-              <p className="mt-2 text-sm text-muted">{freePropertyCount} FREE properties available. Each paid property shows its credit cost before unlocking. No extra charge while property access remains unlocked.</p>
+              <p className="mt-3"><strong>{initialPropertyCredits??'Loading...'}</strong> initial credits for new accounts</p>
+              <p className="mt-2 text-sm text-muted">{freePropertyCount===undefined?'Loading FREE properties...':`${freePropertyCount} FREE properties available.`} Each paid property shows its credit cost before unlocking. No extra charge while property access remains unlocked.</p>
               <Link to="/properties" className="btn btn-outline mt-4">Browse properties</Link>
             </section>
             <h2 className="sr-only">Plans for buyers and tenants</h2>

@@ -6,7 +6,7 @@ const links=join(process.env.LOCALAPPDATA,'ms-playwright','.links');const core=r
 const {chromium}=await import(pathToFileURL(join(core,'index.mjs')).href);
 const compiled=ts.transpileModule(readFileSync('apps/api/src/lib/imageMetadata.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
 const {stripImageMetadata}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
-const base=process.env.VILHA_QA_URL||'http://127.0.0.1:5174',output='docs/security-remediation-20261030/browser';mkdirSync(output,{recursive:true});
+const base=process.env.VILHA_QA_URL||'http://127.0.0.1:5174',output=process.env.VILHA_QA_OUTPUT||'docs/security-remediation-20261030/browser';mkdirSync(output,{recursive:true});
 const browser=await chromium.launch({headless:true}),results=[];const pass=s=>{results.push('PASS '+s);console.log('PASS '+s);};
 async function setup(width,mode){
  const role=mode==='email'?'CUSTOMER':'ADMIN',context=await browser.newContext({viewport:{width,height:950}}),page=await context.newPage();page.setDefaultTimeout(20000);

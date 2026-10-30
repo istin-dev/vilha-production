@@ -1,5 +1,10 @@
 # Vilha — context for future ChatGPT/Codex sessions
 
+## Credits, payment recovery and enquiries - 30 October 2026
+
+Current feature work and evidence are in [the release report](../docs/credit-payment-enquiries-20261030/README.md). Migration 0025 adds participant-only enquiry replies with idempotent sends and permanent parent/reply deletion; existing enquiry data is preserved. Account balances/settings/catalogue refresh from the server; misleading static pack labels are removed. Payment checks are bounded and unresolved order references recover after refresh. Server verification remains mandatory for credits. Cashfree methods diagnostics use device headers and server amounts, not a hardcoded UPI option. Desktop UPI/QR merchant acceptance remains unverified and may require Cashfree account enablement; no code can certify this from mobile availability. API validation: 168 passed, one optional real identity test skipped. Read deployment metadata in that report before assuming the feature release is live. Existing High key-rotation and off-device DB backup setup findings remain open.
+
+
 ## Current deployed security release - 30 October 2026
 
 Client confirmed Firebase TOTP enabled. Production Worker `c6aa713a-a5db-4619-bad3-a48eb9e0fb80`, staging Worker `6604a3d9-11ee-44c7-9961-8ac0178adce8`, Pages `1f4aa4ea`, migration 0024 in both databases. API/UI email and admin MFA enforcement is live; do not weaken it or omit expected revision from approval requests. Public site and unauthenticated boundary smoke checks passed; no real admin identity/payment was exercised. Business record counts and balances were preserved; the prior support record is held with its obsolete IP fingerprint removed. Read [current SECURITY.md](../docs/SECURITY.md) and [release evidence](../docs/security-remediation-20261030/production-release.json). Dedicated off-device D1 backup secret/first run, High credential rotation and real provider acceptance remain pending. Historical no-deployment/local-only notes below describe earlier phases.

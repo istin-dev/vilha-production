@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-30",
+  "kind": "Observed local command results (summary, not a raw test runner export)",
+  "api": {
+    "command": "npm run test -w @vilha/api (through npm run check)",
+    "filesPassed": 11,
+    "testsPassed": 168,
+    "testsSkipped": 1,
+    "skip": "Optional real Firebase identity deletion; no production identity credentials used"
+  },
+  "build": {
+    "web": "passed after correcting a missing icon import; final web build passed",
+    "apiDryRun": "passed",
+    "typechecks": "passed"
+  },
+  "productionWritesDuringTests": false
+}

@@ -64,11 +64,15 @@ type ConfirmProps = {
 
 export function ConfirmDialog({ title, description, confirmLabel = 'Confirm', tone = 'danger', onConfirm, onClose }: ConfirmProps) {
   const [working, setWorking] = useState(false);
+  const [error,setError]=useState('');
   const confirm = async () => {
     setWorking(true);
+    setError('');
     try {
       await onConfirm();
       onClose();
+    } catch(error) {
+      setError(error instanceof Error?error.message:'This action could not be completed. Please try again.');
     } finally {
       setWorking(false);
     }
@@ -90,6 +94,7 @@ export function ConfirmDialog({ title, description, confirmLabel = 'Confirm', to
         <AlertTriangle className={`mt-0.5 size-5 shrink-0 ${tone === 'danger' ? 'text-danger' : 'text-sky'}`} />
         <p className="text-[15px] leading-relaxed text-muted">{description}</p>
       </div>
+        {error&&<p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
     </Modal>
   );
 }

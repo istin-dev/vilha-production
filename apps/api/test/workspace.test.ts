@@ -75,3 +75,67 @@ describe('workspace permissions and workflows',()=>{
     expect((await request('/v1/manage/plans/free-explorer','admin','PATCH',changes)).status).toBe(400);
   });
 });
+
+
+describe('private enquiry conversations',()=>{
+  const replyId='00000000-0000-4000-8000-000000000001';
+  const seed=async()=>{
+    const response=await request('/v1/owner/properties','owner','POST',listing);
+    const {data}=await response.json() as any;
+    expect(response.status).toBe(201);
+    const stamp=new Date().toISOString();
+    sqlite.prepare("INSERT INTO enquiries(id,property_id,customer_uid,owner_uid,message,status,created_at,updated_at) VALUES('thread',?,'customer','owner','Please share more information.','OPEN',?,?)").run(data.id,stamp,stamp);
+    return data.id;
+  };
+  it('allows both participants to reply, returns text safely, and does not touch credits',async()=>{
+    await seed();
+    const before=sqlite.prepare('SELECT SUM(remaining) n FROM credit_lots').get()?.n;
+    expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message:'<script>alert(1)</script>'})).status).toBe(201);
+    expect(sqlite.prepare("SELECT status FROM enquiries WHERE id='thread'").get()?.status).toBe('REPLIED');
+    const history=await (await request('/v1/workspace/enquiries/thread/messages','customer')).json() as any;
+    expect(history.data.messages[0].message).toBe('<script>alert(1)</script>');
+    expect((await request('/v1/workspace/enquiries/thread/messages','customer','POST',{id:'00000000-0000-4000-8000-000000000002',message:'Thank you'})).status).toBe(201);
+    expect(sqlite.prepare("SELECT status FROM enquiries WHERE id='thread'").get()?.status).toBe('OPEN');
+    expect(sqlite.prepare('SELECT SUM(remaining) n FROM credit_lots').get()?.n).toBe(before);
+  });
+  it('denies outsiders, including administrators who are not participants',async()=>{
+    await seed();
+    for(const uid of ['other','admin'])for(const method of ['GET','POST','DELETE']){
+      const path='/v1/workspace/enquiries/thread'+(method==='DELETE'?'':'/messages');
+      expect((await request(path,uid,method,method==='POST'?{id:replyId,message:'Intrusion'}:undefined)).status).toBe(404);
+    }
+    expect((await request('/v1/workspace/enquiries/thread/messages','')).status).toBe(401);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiries').get()?.n).toBe(1);
+  });
+  it('deduplicates reply retries and rejects conflicting references',async()=>{
+    await seed();
+    const body={id:replyId,message:'The land is available.'};
+    expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',body)).status).toBe(201);
+    await request('/v1/workspace/enquiries/thread','owner','PATCH',{status:'CLOSED'});
+    expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',body)).status).toBe(201);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiry_replies').get()?.n).toBe(1);
+    expect(sqlite.prepare("SELECT status FROM enquiries WHERE id='thread'").get()?.status).toBe('CLOSED');
+    expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',{...body,message:'Different'})).status).toBe(409);
+    expect((await request('/v1/workspace/enquiries/thread/messages','customer','POST',body)).status).toBe(409);
+  });
+  it.each(['owner','customer'])('permanently removes parent and replies when %s deletes',async uid=>{
+    await seed();
+    await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message:'A reply'});
+    expect((await request('/v1/workspace/enquiries/thread',uid,'DELETE')).status).toBe(200);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiries').get()?.n).toBe(0);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiry_replies').get()?.n).toBe(0);
+    expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message:'A reply'})).status).toBe(404);
+    expect((await request('/v1/workspace/enquiries/thread/messages','customer')).status).toBe(404);
+  });
+  it('validates replies, paginates with stable cursors and includes enquiries sent by an owner',async()=>{
+    const pid=await seed();
+    for(const message of ['', ' ', 'x'.repeat(2001)])expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message})).status).toBe(400);
+    for(let n=0;n<53;n++)sqlite.prepare("INSERT INTO enquiry_replies(id,enquiry_id,sender_uid,message,created_at) VALUES(?,'thread','owner',?,?)").run(`r-${String(n).padStart(2,'0')}`,`Reply ${n}`,'2026-10-30T00:00:00.000Z');
+    const newest=(await (await request('/v1/workspace/enquiries/thread/messages','customer')).json() as any).data;
+    expect(newest.messages).toHaveLength(50);expect(newest.hasMore).toBe(true);
+    const older=(await (await request('/v1/workspace/enquiries/thread/messages?before='+newest.messages[0].id,'customer')).json() as any).data;
+    expect(older.messages).toHaveLength(3);expect(older.hasMore).toBe(false);
+    const stamp=new Date().toISOString();sqlite.prepare("INSERT INTO enquiries(id,property_id,customer_uid,owner_uid,message,created_at,updated_at) VALUES('owner-sent',?,'other','owner','An owner may also buy.',?,?)").run(pid,stamp,stamp);
+    expect((await (await request('/v1/enquiries','other')).json() as any).data.map((r:any)=>r.id)).toContain('owner-sent');
+  });
+});

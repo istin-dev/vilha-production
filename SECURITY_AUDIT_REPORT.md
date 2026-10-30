@@ -1,5 +1,10 @@
 # Vilha security audit — 30 October 2026
 
+## Credits, payment recovery and enquiries - 30 October 2026
+
+Current feature work and evidence are in [the release report](docs/credit-payment-enquiries-20261030/README.md). Migration 0025 adds participant-only enquiry replies with idempotent sends and permanent parent/reply deletion; existing enquiry data is preserved. Account balances/settings/catalogue refresh from the server; misleading static pack labels are removed. Payment checks are bounded and unresolved order references recover after refresh. Server verification remains mandatory for credits. Cashfree methods diagnostics use device headers and server amounts, not a hardcoded UPI option. Desktop UPI/QR merchant acceptance remains unverified and may require Cashfree account enablement; no code can certify this from mobile availability. API validation: 168 passed, one optional real identity test skipped. Read deployment metadata in that report before assuming the feature release is live. Existing High key-rotation and off-device DB backup setup findings remain open.
+
+
 ## Production release update - 30 October 2026
 
 Medium/Low code remediations are deployed: Worker `c6aa713a-a5db-4619-bad3-a48eb9e0fb80`, Pages `1f4aa4ea`, migration 0024 in staging/production. The client confirmed TOTP enablement before rollout. Production public/mobile/desktop smoke checks passed; business record totals and credit balances were preserved, while contact privacy flags/hashes were migrated as intended. See [current security notes](docs/SECURITY.md) and [live release evidence](docs/security-remediation-20261030/production-release.json). Real authenticated MFA acceptance, automated off-device D1 backup activation and the High Cashfree-key rotation finding are not independently resolved. Earlier audit/local-only statements below describe their original phases, not current deployment status.

@@ -20,11 +20,26 @@ export async function cashfreeSignature(secret:string,timestamp:string,raw:strin
 async function providerRequest(env:Env,path:string,options:RequestInit={}) {
   if(!cashfreeConfigured(env))throw new Error('CASHFREE_NOT_CONFIGURED');
   const origin=env.CASHFREE_MODE==='production'?'https://api.cashfree.com/pg':'https://sandbox.cashfree.com/pg';
-  const response=await fetch(origin+path,{...options,signal:AbortSignal.timeout(15000),headers:{'x-api-version':VERSION,'x-client-id':env.CASHFREE_APP_ID!,'x-client-secret':env.CASHFREE_SECRET_KEY!,'content-type':'application/json',...options.headers}});
+  const response=await fetch(origin+path,{...options,signal:options.signal??AbortSignal.timeout(15000),headers:{'x-api-version':VERSION,'x-client-id':env.CASHFREE_APP_ID!,'x-client-secret':env.CASHFREE_SECRET_KEY!,'content-type':'application/json',...options.headers}});
   if(!response.ok)throw new Error(`CASHFREE_HTTP_${response.status}`);
   return response.json<any>();
 }
 function sameMode(env:Env,payment:any){return payment.provider==='CASHFREE'&&payment.cashfree_mode===env.CASHFREE_MODE;}
+
+/** Read-only provider eligibility query. It cannot enable a merchant payment channel. */
+export async function cashfreeMethods(env:Env,amount:number,userAgent:string){
+  const ua=userAgent.toLowerCase();
+  const device=/ipad|tablet/.test(ua)?'tablet':/mobile|iphone|android/.test(ua)?'mobile':'desktop';
+  const os=/iphone|ipad/.test(ua)?'ios':/android/.test(ua)?'android':/windows/.test(ua)?'windows':/macintosh|mac os/.test(ua)?'macos':/linux/.test(ua)?'linux':'others';
+  const browser=/edg\//.test(ua)?'edge':/firefox/.test(ua)?'firefox':/chrome|crios/.test(ua)?'chrome':/safari/.test(ua)?'safari':'others';
+  const result=await providerRequest(env,'/eligibility/payment_methods',{
+    method:'POST',signal:AbortSignal.timeout(7500),
+    headers:{'x-client-device':device,'x-client-os':os,'x-client-browser':browser,...(device==='mobile'?{'x-client-rendering-type':'mweb'}:{})},
+    body:JSON.stringify({queries:{amount:amount/100}}),
+  });
+  if(!Array.isArray(result)||result.some(row=>typeof row?.entity_value!=='string'||typeof row?.eligibility!=='boolean'))throw new Error('CASHFREE_INVALID_ELIGIBILITY');
+  return {device,methods:result.map(row=>({method:row.entity_value,eligible:row.eligibility}))};
+}
 function validReference(value:unknown){return (typeof value==='string'&&/^\d+$/.test(value))||(typeof value==='number'&&Number.isSafeInteger(value)&&value>0);}
 function validPayment(payment:any,order:any,attempt:any){
   return order?.order_id===payment.provider_order_id && order.order_currency==='INR' && amountMinor(order.order_amount)===payment.amount_minor
@@ -125,17 +140,18 @@ export async function createCashfreeOrder(c:AppContext){
     return c.json({error:{code:'CHECKOUT_UNAVAILABLE',message:'Checkout could not open. Please try again shortly.'}},502);
   }
 }
-export async function reconcileCashfree(env:Env,payment:any){
+export async function reconcileCashfree(env:Env,payment:any,timeoutMs=15000){
+  const signal=AbortSignal.timeout(timeoutMs);
   if(!sameMode(env,payment)||!cashfreeConfigured(env)||payment.access_revoked_at||payment.status==='REFUNDED'||payment.status==='CAPTURED')return;
   const stamp=now();
   // Status polling is read-only at Cashfree and throttled per persisted order.
   const reserved=await env.DB.prepare("UPDATE payments SET provider_checked_at=? WHERE id=? AND (provider_checked_at IS NULL OR provider_checked_at<?)")
     .bind(stamp,payment.id,new Date(Date.now()-5000).toISOString()).run();
   if(!reserved.meta.changes)return;
-  const order=await providerRequest(env,'/orders/'+encodeURIComponent(payment.provider_order_id));
+  const order=await providerRequest(env,'/orders/'+encodeURIComponent(payment.provider_order_id),{signal});
   if(order.order_id!==payment.provider_order_id||order.order_currency!=='INR'||amountMinor(order.order_amount)!==payment.amount_minor)throw new Error('CASHFREE_ORDER_MISMATCH');
   if(order.order_status==='PAID'){
-    const attempts=await providerRequest(env,'/orders/'+encodeURIComponent(payment.provider_order_id)+'/payments');
+    const attempts=await providerRequest(env,'/orders/'+encodeURIComponent(payment.provider_order_id)+'/payments',{signal});
     if(!Array.isArray(attempts))throw new Error('CASHFREE_INVALID_PAYMENTS');
     const successful=attempts.find(attempt=>validPayment(payment,order,attempt));
     if(successful)await capture(env.DB,payment,successful);

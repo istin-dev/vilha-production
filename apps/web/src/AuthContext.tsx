@@ -77,15 +77,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     throw error;
   },[]);
 
+  const accessRequest=useRef<{uid:string;promise:Promise<void>}|null>(null);
   const loadAccess = useCallback(async (next: User) => {
+    if(accessRequest.current?.uid===next.uid)return accessRequest.current.promise;
     setAccessLoading(true);
-    try {
-      setAccess(await api<AccessSummary>('/v1/me/access', {}, await next.getIdToken()));
-    } catch {
-      setAccess(null);
-    } finally {
-      setAccessLoading(false);
-    }
+    const promise=(async()=>{
+      try {
+        const result=await api<AccessSummary>('/v1/me/access', {cache:'no-store',signal:AbortSignal.timeout(10000)}, await next.getIdToken());
+        if(auth?.currentUser?.uid===next.uid)setAccess(result);
+      } catch {
+        if(auth?.currentUser?.uid===next.uid)setAccess(null);
+      } finally {
+        if(auth?.currentUser?.uid===next.uid)setAccessLoading(false);
+        if(accessRequest.current?.uid===next.uid)accessRequest.current=null;
+      }
+    })();
+    accessRequest.current={uid:next.uid,promise};
+    return promise;
   }, []);
 
   const loadProfile = useCallback(async (next: User) => {
@@ -114,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return onAuthStateChanged(auth, async (next) => {
       setLoading(true);
       if(!next||previousIdentity.current!==undefined&&previousIdentity.current!==next.uid)clearPrivateDrafts();
+      if(previousIdentity.current!==next?.uid){setAccess(null);setProfile(null);}
       previousIdentity.current=next?.uid??null;
       setUser(next);
       if (next) await loadProfile(next);
@@ -137,6 +146,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus',focus);
     return ()=>{if(timer!==null)clearTimeout(timer);window.removeEventListener('focus',focus)};
   },[user,access,loadAccess]);
+
+  // Admin adjustments and payments in another tab become visible without navigation.
+  useEffect(()=>{
+    if(!user)return;
+    const update=()=>{if(document.visibilityState==='visible')void loadAccess(user);};
+    const timer=window.setInterval(update,25000);
+    document.addEventListener('visibilitychange',update);
+    return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',update);};
+  },[user,loadAccess]);
 
   const value = useMemo<AuthValue>(() => ({
     user,

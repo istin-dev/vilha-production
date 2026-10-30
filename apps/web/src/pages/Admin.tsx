@@ -1,3 +1,4 @@
+import {PaymentMethodsCheck} from '../components/PaymentMethodsCheck';
 import { AdminUnlocks } from '../components/AdminUnlocks';
 import { landRows, landFromRow } from '../lib/land';
 import { Activity, ArrowRight, Building2, CreditCard, Gift, Inbox, LayoutDashboard, ListChecks, LockKeyhole, Mail, Pencil, Plus, RefreshCw, Search, Settings2, Ticket, Trash2, Users } from 'lucide-react';
@@ -372,7 +373,7 @@ export function Admin() {
                 label="payments" rows={data.payments} rowKey={(p) => p.id} statusColumn="Status"
                 columns={[
                   { label: 'Customer', value: (p) => p.email },
-                  { label: 'Provider', value: (p) => p.provider||'RAZORPAY' },
+                  { label: 'Provider', value: (p) => p.provider||'RAZORPAY', render: (p) => <>{p.provider||'RAZORPAY'}{p.provider==='CASHFREE'&&p.provider_order_id&&<PaymentMethodsCheck orderId={p.provider_order_id}/>}</> },
                   { label: 'Plan', value: (p) => `${p.plan_name} ${p.provider_order_id||p.razorpay_order_id} ${p.provider_payment_id||p.razorpay_payment_id||''}`, render: (p) => <>{p.plan_name}<small>{p.provider_order_id||p.razorpay_order_id}</small>{(p.provider_payment_id||p.razorpay_payment_id)&&<small>{p.provider_payment_id||p.razorpay_payment_id}</small>}</> },
                   { label: 'Amount', value: (p) => money(p.amount_minor) },
                   { label: 'Status', value: (p) => p.status, render: (p) => <StatusBadge value={p.status} /> },
