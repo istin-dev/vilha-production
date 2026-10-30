@@ -1,123 +1,123 @@
-
-> vilha@0.1.0 check
-> npm run typecheck && npm run test && npm run build
-
-
-> vilha@0.1.0 typecheck
-> npm run typecheck -w @vilha/web && npm run typecheck -w @vilha/api
-
-
-> @vilha/web@0.1.0 typecheck
-> tsc -b --pretty false
-
-
-> @vilha/api@0.1.0 typecheck
-> tsc --noEmit --pretty false
-
-
-> vilha@0.1.0 test
-> npm run test -w @vilha/api
-
-
-> @vilha/api@0.1.0 test
-> vitest run
-
-
- RUN  v5.0.5 C:/Users/istin/OneDrive/ドキュメント/vilha-cloud/apps/api
-
-npm.cmd : (node:13448) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-At line:4 char:1
-+ npm.cmd run check *> docs/security-remediation-20261030/check.txt
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ((node:13448) Ex...nge at any time:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:16540) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:32412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:1540) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:15944) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:43196) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-
- Test Files  11 passed (11)
-      Tests  156 passed | 1 skipped (157)
-   Start at  14:16:11
-   Duration  33.00s (tests 52%, import 34%, transform 12%, worker 2%)
-
-
-> vilha@0.1.0 build
-> npm run build -w @vilha/web && npm run build -w @vilha/api
-
-
-> @vilha/web@0.1.0 build
-> tsc -b && vite build && node ../../scripts/render-public-pages.mjs
-
-vite v7.3.7 building client environment for production...
-transforming...
-✓ 1642 modules transformed.
-rendering chunks...
-computing gzip size...
-dist/index.html                            2.34 kB │ gzip:   0.96 kB
-dist/assets/index-BAkg1SA1.css            64.39 kB │ gzip:  12.22 kB
-dist/assets/arrow-left-0yyFzoQt.js         0.16 kB │ gzip:   0.16 kB
-dist/assets/clock-Dpz2Cvz-.js              0.18 kB │ gzip:   0.17 kB
-dist/assets/photoCategories-DsqvZ1Wm.js    0.33 kB │ gzip:   0.26 kB
-dist/assets/trash-2-CkNdhloE.js            0.35 kB │ gzip:   0.24 kB
-dist/assets/users-DlqjuD_X.js              0.50 kB │ gzip:   0.32 kB
-dist/assets/pencil-a4AESYXO.js             0.51 kB │ gzip:   0.33 kB
-dist/assets/send-BlRwOYvs.js               0.63 kB │ gzip:   0.36 kB
-dist/assets/NotFound-CJQ5fRff.js           0.86 kB │ gzip:   0.48 kB
-dist/assets/CreditBalance-Cc__DseA.js      1.13 kB │ gzip:   0.61 kB
-dist/assets/PrivateImage-D2KS_tWz.js       1.20 kB │ gzip:   0.74 kB
-dist/assets/Legal-7j4MnFvF.js              2.20 kB │ gzip:   0.97 kB
-dist/assets/land-BaLJV0xf.js               2.34 kB │ gzip:   1.03 kB
-dist/assets/AccountSecurity-C1WyKpOq.js    4.59 kB │ gzip:   1.73 kB
-dist/assets/AuthPage-FVwtOlKh.js           7.09 kB │ gzip:   2.81 kB
-dist/assets/Contact-D0jg-wYG.js            8.02 kB │ gzip:   2.74 kB
-dist/assets/Compare-C0nobyA0.js            8.82 kB │ gzip:   3.50 kB
-dist/assets/Plans-Dss1ThA1.js             13.78 kB │ gzip:   5.29 kB
-dist/assets/Demo-C23K3JsU.js              14.27 kB │ gzip:   5.24 kB
-dist/assets/policies-BH1kBnX5.js          17.96 kB │ gzip:   6.16 kB
-dist/assets/SearchPage-D3b56KUj.js        18.95 kB │ gzip:   5.61 kB
-dist/assets/Dashboard-D4SLKmYE.js         20.19 kB │ gzip:   6.52 kB
-dist/assets/PropertyDetail-hjNXltb3.js    26.83 kB │ gzip:   8.89 kB
-dist/assets/ListingEditor-Dy_0S0aO.js     44.90 kB │ gzip:  13.33 kB
-dist/assets/Admin-BJHeQ-47.js             52.66 kB │ gzip:  14.42 kB
-dist/assets/index-O_-vnUvc.js            501.81 kB │ gzip: 157.84 kB
-
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: 
-https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 18.76s
-Rendered 6 public pages and homepage navigation in C:\Users\istin\OneDrive\ドキュメント\vilha-cloud\apps\web\dist\
-
-> @vilha/api@0.1.0 build
-> wrangler deploy --dry-run --env "" --outdir dist
-
-
- ⛅️ wrangler 4.154.0 (update available 4.156.0)
-───────────────────────────────────────────────
-Total Upload: 1033.13 KiB / gzip: 184.41 KiB
-Your Worker has access to the following bindings:
-Binding                                                               Resource                  
-env.RATE_LIMITER (RateLimiter)                                        Durable Object            
-env.DB (vilha-development)                                            D1 Database               
-env.PAYMENT_CHECKOUT_ENABLED ("false")                                Environment Variable      
-env.PAYMENT_PROVIDER ("CASHFREE")                                     Environment Variable      
-env.CASHFREE_MODE ("sandbox")                                         Environment Variable      
-env.PAYMENT_RETURN_ORIGIN ("https://vilha.in")                        Environment Variable      
-env.ENVIRONMENT ("development")                                       Environment Variable      
-env.ALLOWED_ORIGINS ("http://localhost:5173")                         Environment Variable      
-env.IMAGES_PUBLIC_URL ("http://localhost:8787/v1/images")             Environment Variable      
-env.MAX_UPLOAD_BYTES ("1400000")                                      Environment Variable      
-env.MAX_PROPERTY_IMAGES ("10")                                        Environment Variable      
-env.DEFAULT_OWNER_QUOTA ("5")                                         Environment Variable      
-
---dry-run: exiting now.
+
+> vilha@0.1.0 check
+> npm run typecheck && npm run test && npm run build
+
+
+> vilha@0.1.0 typecheck
+> npm run typecheck -w @vilha/web && npm run typecheck -w @vilha/api
+
+
+> @vilha/web@0.1.0 typecheck
+> tsc -b --pretty false
+
+
+> @vilha/api@0.1.0 typecheck
+> tsc --noEmit --pretty false
+
+
+> vilha@0.1.0 test
+> npm run test -w @vilha/api
+
+
+> @vilha/api@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.5 C:/Users/istin/OneDrive/ドキュメント/vilha-cloud/apps/api
+
+npm.cmd : (node:13448) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+At line:4 char:1
++ npm.cmd run check *> docs/security-remediation-20261030/check.txt
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:13448) Ex...nge at any time:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16540) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1540) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15944) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43196) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  11 passed (11)
+      Tests  156 passed | 1 skipped (157)
+   Start at  14:16:11
+   Duration  33.00s (tests 52%, import 34%, transform 12%, worker 2%)
+
+
+> vilha@0.1.0 build
+> npm run build -w @vilha/web && npm run build -w @vilha/api
+
+
+> @vilha/web@0.1.0 build
+> tsc -b && vite build && node ../../scripts/render-public-pages.mjs
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1642 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            2.34 kB │ gzip:   0.96 kB
+dist/assets/index-BAkg1SA1.css            64.39 kB │ gzip:  12.22 kB
+dist/assets/arrow-left-0yyFzoQt.js         0.16 kB │ gzip:   0.16 kB
+dist/assets/clock-Dpz2Cvz-.js              0.18 kB │ gzip:   0.17 kB
+dist/assets/photoCategories-DsqvZ1Wm.js    0.33 kB │ gzip:   0.26 kB
+dist/assets/trash-2-CkNdhloE.js            0.35 kB │ gzip:   0.24 kB
+dist/assets/users-DlqjuD_X.js              0.50 kB │ gzip:   0.32 kB
+dist/assets/pencil-a4AESYXO.js             0.51 kB │ gzip:   0.33 kB
+dist/assets/send-BlRwOYvs.js               0.63 kB │ gzip:   0.36 kB
+dist/assets/NotFound-CJQ5fRff.js           0.86 kB │ gzip:   0.48 kB
+dist/assets/CreditBalance-Cc__DseA.js      1.13 kB │ gzip:   0.61 kB
+dist/assets/PrivateImage-D2KS_tWz.js       1.20 kB │ gzip:   0.74 kB
+dist/assets/Legal-7j4MnFvF.js              2.20 kB │ gzip:   0.97 kB
+dist/assets/land-BaLJV0xf.js               2.34 kB │ gzip:   1.03 kB
+dist/assets/AccountSecurity-C1WyKpOq.js    4.59 kB │ gzip:   1.73 kB
+dist/assets/AuthPage-FVwtOlKh.js           7.09 kB │ gzip:   2.81 kB
+dist/assets/Contact-D0jg-wYG.js            8.02 kB │ gzip:   2.74 kB
+dist/assets/Compare-C0nobyA0.js            8.82 kB │ gzip:   3.50 kB
+dist/assets/Plans-Dss1ThA1.js             13.78 kB │ gzip:   5.29 kB
+dist/assets/Demo-C23K3JsU.js              14.27 kB │ gzip:   5.24 kB
+dist/assets/policies-BH1kBnX5.js          17.96 kB │ gzip:   6.16 kB
+dist/assets/SearchPage-D3b56KUj.js        18.95 kB │ gzip:   5.61 kB
+dist/assets/Dashboard-D4SLKmYE.js         20.19 kB │ gzip:   6.52 kB
+dist/assets/PropertyDetail-hjNXltb3.js    26.83 kB │ gzip:   8.89 kB
+dist/assets/ListingEditor-Dy_0S0aO.js     44.90 kB │ gzip:  13.33 kB
+dist/assets/Admin-BJHeQ-47.js             52.66 kB │ gzip:  14.42 kB
+dist/assets/index-O_-vnUvc.js            501.81 kB │ gzip: 157.84 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: 
+https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 18.76s
+Rendered 6 public pages and homepage navigation in C:\Users\istin\OneDrive\ドキュメント\vilha-cloud\apps\web\dist\
+
+> @vilha/api@0.1.0 build
+> wrangler deploy --dry-run --env "" --outdir dist
+
+
+ ⛅️ wrangler 4.154.0 (update available 4.156.0)
+───────────────────────────────────────────────
+Total Upload: 1033.13 KiB / gzip: 184.41 KiB
+Your Worker has access to the following bindings:
+Binding                                                               Resource                  
+env.RATE_LIMITER (RateLimiter)                                        Durable Object            
+env.DB (vilha-development)                                            D1 Database               
+env.PAYMENT_CHECKOUT_ENABLED ("false")                                Environment Variable      
+env.PAYMENT_PROVIDER ("CASHFREE")                                     Environment Variable      
+env.CASHFREE_MODE ("sandbox")                                         Environment Variable      
+env.PAYMENT_RETURN_ORIGIN ("https://vilha.in")                        Environment Variable      
+env.ENVIRONMENT ("development")                                       Environment Variable      
+env.ALLOWED_ORIGINS ("http://localhost:5173")                         Environment Variable      
+env.IMAGES_PUBLIC_URL ("http://localhost:8787/v1/images")             Environment Variable      
+env.MAX_UPLOAD_BYTES ("1400000")                                      Environment Variable      
+env.MAX_PROPERTY_IMAGES ("10")                                        Environment Variable      
+env.DEFAULT_OWNER_QUOTA ("5")                                         Environment Variable      
+
+--dry-run: exiting now.

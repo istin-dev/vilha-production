@@ -89,4 +89,3 @@ describe('land listing details and type-specific photos',()=>{
   expect((await upload(id,'LAND')).status).toBe(409);expect((await request(`/v1/owner/properties/${id}/images/order`,'owner','PATCH',{imageIds:[a,b]})).status).toBe(409);
  });
 });
-

@@ -265,4 +265,3 @@ describe('Cashfree checkout and verified credit activation',()=>{
   const own=(await (await request('/v1/me/subscriptions','customer')).json() as any).data;expect(own[0]).toMatchObject({orderId:order.orderId,paymentId:'1453995084705707520',provider:'CASHFREE'});expect((await (await request('/v1/me/subscriptions','owner')).json() as any).data).toHaveLength(0);
  });
 });
-

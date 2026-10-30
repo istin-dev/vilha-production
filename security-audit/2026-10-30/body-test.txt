@@ -1,32 +1,31 @@
-
- RUN  v5.0.5 C:/Users/istin/OneDrive/ドキュメント/vilha-cloud
-
-.\apps\api\node_modules\.bin\vitest.cmd : 
-At line:2 char:1
-+ .\apps\api\node_modules\.bin\vitest.cmd run --config security-audit/2 ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  security-audit/2026-10-30/body-limit.test.ts [ security-audit/2026-10-30/body-limit.test.ts ]
-Error: Cannot find module '../../../apps/api/src/lib/cashfree' imported from 
-C:/Users/istin/OneDrive/ドキュメント/vilha-cloud/security-audit/2026-10-30/body-limit.test.ts
- ❯ security-audit/2026-10-30/body-limit.test.ts:2:1
-      1| import {it,expect} from 'vitest';
-      2| import {cashfreeWebhook} from '../../../apps/api/src/lib/cashfree';
-       | ^
-      3| it('NEW-BODY-01 FINDING unsigned webhook buffers a full 1 MiB stream b…
-      4|  let consumed=0;
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-Serialized Error: { code: 'ERR_MODULE_NOT_FOUND' }
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
-
-
- Test Files  1 failed (1)
-      Tests  no tests
-   Start at  13:28:37
-   Duration  2.18s (worker 99%, environment 1%)
-
+
+ RUN  v5.0.5 C:/Users/istin/OneDrive/ドキュメント/vilha-cloud
+
+.\apps\api\node_modules\.bin\vitest.cmd : 
+At line:2 char:1
++ .\apps\api\node_modules\.bin\vitest.cmd run --config security-audit/2 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  security-audit/2026-10-30/body-limit.test.ts [ security-audit/2026-10-30/body-limit.test.ts ]
+Error: Cannot find module '../../../apps/api/src/lib/cashfree' imported from 
+C:/Users/istin/OneDrive/ドキュメント/vilha-cloud/security-audit/2026-10-30/body-limit.test.ts
+ ❯ security-audit/2026-10-30/body-limit.test.ts:2:1
+      1| import {it,expect} from 'vitest';
+      2| import {cashfreeWebhook} from '../../../apps/api/src/lib/cashfree';
+       | ^
+      3| it('NEW-BODY-01 FINDING unsigned webhook buffers a full 1 MiB stream b…
+      4|  let consumed=0;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_MODULE_NOT_FOUND' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  13:28:37
+   Duration  2.18s (worker 99%, environment 1%)
