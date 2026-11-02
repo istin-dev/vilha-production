@@ -39,8 +39,10 @@ async function loadAuthenticatedUser(c:Context<{Bindings:Env;Variables:Variables
     const setup=c.req.method==='GET'&&['/v1/me','/v1/me/access'].includes(c.req.path);
     if(row.role==='ADMIN'&&!setup){
       if(verifiedEmailRequired(c.env)&&!claims.emailVerified)throw new IdentityError(403,'EMAIL_NOT_VERIFIED','Verify your email in Account security before continuing.');
-      if(adminMfaRequired(c.env)&&!claims.mfaAuthenticated)throw new IdentityError(403,'ADMIN_MFA_REQUIRED','Complete two-step verification in Account security before using administrator tools.');
-      if(!['GET','HEAD','OPTIONS'].includes(c.req.method)&&Date.now()/1000-claims.authTime>600)throw new IdentityError(403,'ADMIN_REAUTH_REQUIRED','Confirm your sign-in again in Account security before making administrator changes.');
+      if(adminMfaRequired(c.env)){
+        if(!claims.mfaAuthenticated)throw new IdentityError(403,'ADMIN_MFA_REQUIRED','Complete two-step verification in Account security before using administrator tools.');
+        if(!['GET','HEAD','OPTIONS'].includes(c.req.method)&&Date.now()/1000-claims.authTime>600)throw new IdentityError(403,'ADMIN_REAUTH_REQUIRED','Confirm your sign-in again in Account security before making administrator changes.');
+      }
     }
 }
 
