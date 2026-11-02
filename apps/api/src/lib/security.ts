@@ -12,7 +12,7 @@ export async function verifyFirebaseToken(token:string, projectId:string){
 }
 
 export class IdentityError extends Error {constructor(public status:403|409,public code:string,message:string){super(message);}}
-export const adminMfaRequired=(env:Env)=>env.REQUIRE_ADMIN_MFA==='true'||env.ENVIRONMENT==='production';
+export const adminMfaRequired=(env:Env)=>env.REQUIRE_ADMIN_MFA==='true';
 export const verifiedEmailRequired=(env:Env)=>env.REQUIRE_VERIFIED_EMAIL==='true'||env.ENVIRONMENT==='production';
 
 async function loadAuthenticatedUser(c:Context<{Bindings:Env;Variables:Variables}>, token:string){
@@ -37,9 +37,9 @@ async function loadAuthenticatedUser(c:Context<{Bindings:Env;Variables:Variables
     c.set('user',{uid:claims.uid,email:claims.email,name:row.display_name,role:row.role as Role,authTime:claims.authTime,emailVerified:claims.emailVerified,mfaAuthenticated:claims.mfaAuthenticated});
     // Permit profile/security setup without granting any administrative capabilities.
     const setup=c.req.method==='GET'&&['/v1/me','/v1/me/access'].includes(c.req.path);
-    if(row.role==='ADMIN'&&adminMfaRequired(c.env)&&!setup){
-      if(!claims.emailVerified)throw new IdentityError(403,'EMAIL_NOT_VERIFIED','Verify your email in Account security before continuing.');
-      if(!claims.mfaAuthenticated)throw new IdentityError(403,'ADMIN_MFA_REQUIRED','Complete two-step verification in Account security before using administrator tools.');
+    if(row.role==='ADMIN'&&!setup){
+      if(verifiedEmailRequired(c.env)&&!claims.emailVerified)throw new IdentityError(403,'EMAIL_NOT_VERIFIED','Verify your email in Account security before continuing.');
+      if(adminMfaRequired(c.env)&&!claims.mfaAuthenticated)throw new IdentityError(403,'ADMIN_MFA_REQUIRED','Complete two-step verification in Account security before using administrator tools.');
       if(!['GET','HEAD','OPTIONS'].includes(c.req.method)&&Date.now()/1000-claims.authTime>600)throw new IdentityError(403,'ADMIN_REAUTH_REQUIRED','Confirm your sign-in again in Account security before making administrator changes.');
     }
 }

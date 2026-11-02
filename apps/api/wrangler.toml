@@ -37,7 +37,7 @@ crons = ["15 2 * * *", "*/5 * * * *"]
 
 [env.staging]
 name = "vilha-api-staging"
-vars = { REQUIRE_VERIFIED_EMAIL = "true", REQUIRE_ADMIN_MFA = "true", PAYMENT_CHECKOUT_ENABLED = "false", PAYMENT_PROVIDER = "CASHFREE", CASHFREE_MODE = "sandbox", PAYMENT_RETURN_ORIGIN = "https://contact-packages-staging.vilha.pages.dev", ENVIRONMENT = "staging", ALLOWED_ORIGINS = "https://contact-packages-staging.vilha.pages.dev", IMAGES_PUBLIC_URL = "https://vilha-api-staging.vilha-in-official.workers.dev/v1/images", MAX_UPLOAD_BYTES = "1400000", MAX_PROPERTY_IMAGES = "10", DEFAULT_OWNER_QUOTA = "5" }
+vars = { REQUIRE_VERIFIED_EMAIL = "true", REQUIRE_ADMIN_MFA = "false", PAYMENT_CHECKOUT_ENABLED = "false", PAYMENT_PROVIDER = "CASHFREE", CASHFREE_MODE = "sandbox", PAYMENT_RETURN_ORIGIN = "https://contact-packages-staging.vilha.pages.dev", ENVIRONMENT = "staging", ALLOWED_ORIGINS = "https://contact-packages-staging.vilha.pages.dev", IMAGES_PUBLIC_URL = "https://vilha-api-staging.vilha-in-official.workers.dev/v1/images", MAX_UPLOAD_BYTES = "1400000", MAX_PROPERTY_IMAGES = "10", DEFAULT_OWNER_QUOTA = "5" }
 
 [[env.staging.d1_databases]]
 binding = "DB"
@@ -51,7 +51,7 @@ class_name = "RateLimiter"
 
 [env.production]
 name = "vilha-api-production"
-vars = { REQUIRE_VERIFIED_EMAIL = "true", REQUIRE_ADMIN_MFA = "true", PAYMENT_CHECKOUT_ENABLED = "true", PAYMENT_PROVIDER = "CASHFREE", CASHFREE_MODE = "production", PAYMENT_RETURN_ORIGIN = "https://vilha.in", ENVIRONMENT = "production", ALLOWED_ORIGINS = "https://vilha.in,https://www.vilha.in,https://vilha.pages.dev", IMAGES_PUBLIC_URL = "https://vilha-api-production.vilha-in-official.workers.dev/v1/images", MAX_UPLOAD_BYTES = "1400000", MAX_PROPERTY_IMAGES = "10", DEFAULT_OWNER_QUOTA = "5" }
+vars = { REQUIRE_VERIFIED_EMAIL = "true", REQUIRE_ADMIN_MFA = "false", PAYMENT_CHECKOUT_ENABLED = "true", PAYMENT_PROVIDER = "CASHFREE", CASHFREE_MODE = "production", PAYMENT_RETURN_ORIGIN = "https://vilha.in", ENVIRONMENT = "production", ALLOWED_ORIGINS = "https://vilha.in,https://www.vilha.in,https://vilha.pages.dev", IMAGES_PUBLIC_URL = "https://vilha-api-production.vilha-in-official.workers.dev/v1/images", MAX_UPLOAD_BYTES = "1400000", MAX_PROPERTY_IMAGES = "10", DEFAULT_OWNER_QUOTA = "5" }
 
 [[env.production.d1_databases]]
 binding = "DB"
