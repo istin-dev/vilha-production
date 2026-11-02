@@ -216,7 +216,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try{
         if(current.providerData.some(p=>p.providerId==='password')){if(!password)throw new Error('Enter your current password.');await reauthenticateWithCredential(current,EmailAuthProvider.credential(current.email!,password));}
         else await reauthenticateWithPopup(current,new GoogleAuthProvider());
-        await current.getIdToken(true);await loadProfile(current);
       }catch(error){handleIdentityError(error);}
     },
   }), [user, profile, loading, accountError, access, accessLoading, loadProfile, loadAccess,handleIdentityError]);
