@@ -178,7 +178,7 @@ describe('Cashfree checkout and verified credit activation',()=>{
   const order=await create();expect(order).toMatchObject({amount:4900,currency:'INR',paymentSessionId:'session_fixture',mode:'sandbox'});
   expect(JSON.stringify(order)).not.toMatch(/fixture_app|fixture_cashfree_secret/);
   const [url,options]=upstream.mock.calls[0];expect(url).toBe('https://sandbox.cashfree.com/pg/orders');
-  expect(options.headers).toMatchObject({'x-api-version':'2026-01-01','x-client-id':'fixture_app','x-client-secret':'fixture_cashfree_secret'});
+  expect(options.headers).toMatchObject({'x-api-version':'2026-01-01','x-client-id':'fixture_app','x-client-secret':'fixture_cashfree_secret','x-client-device':'desktop'});
   const body=JSON.parse(options.body);expect(body.order_amount).toBe(49);expect(body.customer_details.customer_phone).toBe('9994115566');expect(body.order_meta.return_url).toBe('https://vilha.in/plans?cashfree_order_id='+order.orderId);expect(body.order_meta.notify_url).toBe('https://test.local/v1/payments/cashfree/webhook');
   expect(row(order.orderId)).toMatchObject({provider:'CASHFREE',provider_order_id:order.orderId,status:'CREATED',purchased_limit:2,purchased_days:1});expect(balance()).toBe(0);
  });

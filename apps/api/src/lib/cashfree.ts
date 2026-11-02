@@ -26,19 +26,29 @@ async function providerRequest(env:Env,path:string,options:RequestInit={}) {
 }
 function sameMode(env:Env,payment:any){return payment.provider==='CASHFREE'&&payment.cashfree_mode===env.CASHFREE_MODE;}
 
-/** Read-only provider eligibility query. It cannot enable a merchant payment channel. */
-export async function cashfreeMethods(env:Env,amount:number,userAgent:string){
+/** Parse a User-Agent string into the Cashfree x-client-* device/os/browser triple. */
+function detectClientDevice(userAgent:string){
   const ua=userAgent.toLowerCase();
   const device=/ipad|tablet/.test(ua)?'tablet':/mobile|iphone|android/.test(ua)?'mobile':'desktop';
   const os=/iphone|ipad/.test(ua)?'ios':/android/.test(ua)?'android':/windows/.test(ua)?'windows':/macintosh|mac os/.test(ua)?'macos':/linux/.test(ua)?'linux':'others';
   const browser=/edg\//.test(ua)?'edge':/firefox/.test(ua)?'firefox':/chrome|crios/.test(ua)?'chrome':/safari/.test(ua)?'safari':'others';
+  return {device,os,browser};
+}
+/** Cashfree x-client-* headers required for eligible payment method resolution (UPI QR on desktop, wallets, etc). */
+function clientDeviceHeaders(client:{device:string;os:string;browser:string}):Record<string,string>{
+  return {'x-client-device':client.device,'x-client-os':client.os,'x-client-browser':client.browser,...(client.device==='mobile'?{'x-client-rendering-type':'mweb'}:{})};
+}
+
+/** Read-only provider eligibility query. It cannot enable a merchant payment channel. */
+export async function cashfreeMethods(env:Env,amount:number,userAgent:string){
+  const client=detectClientDevice(userAgent);
   const result=await providerRequest(env,'/eligibility/payment_methods',{
     method:'POST',signal:AbortSignal.timeout(7500),
-    headers:{'x-client-device':device,'x-client-os':os,'x-client-browser':browser,...(device==='mobile'?{'x-client-rendering-type':'mweb'}:{})},
+    headers:clientDeviceHeaders(client),
     body:JSON.stringify({queries:{amount:amount/100}}),
   });
   if(!Array.isArray(result)||result.some(row=>typeof row?.entity_value!=='string'||typeof row?.eligibility!=='boolean'))throw new Error('CASHFREE_INVALID_ELIGIBILITY');
-  return {device,methods:result.map(row=>({method:row.entity_value,eligible:row.eligibility}))};
+  return {device:client.device,methods:result.map(row=>({method:row.entity_value,eligible:row.eligibility}))};
 }
 function validReference(value:unknown){return (typeof value==='string'&&/^\d+$/.test(value))||(typeof value==='number'&&Number.isSafeInteger(value)&&value>0);}
 function validPayment(payment:any,order:any,attempt:any){
@@ -126,7 +136,8 @@ export async function createCashfreeOrder(c:AppContext){
     VALUES(?,?,?,?,?,'INR','CREATED',?,?,?,?,?,?,?,'CASHFREE',?,?)`)
     .bind(paymentId,user.firebase_uid,plan.id,'cashfree:'+orderId,plan.price_minor,orderId,stamp,stamp,plan.name,plan.access_mode,plan.duration_days,plan.access_mode==='PROPERTY_CREDITS'?plan.credit_limit:plan.listing_allowance,orderId,c.env.CASHFREE_MODE).run();
   try{
-    const order=await providerRequest(c.env,'/orders',{method:'POST',headers:{'x-idempotency-key':paymentId},body:JSON.stringify({
+    const client=detectClientDevice(c.req.header('user-agent')||'');
+    const order=await providerRequest(c.env,'/orders',{method:'POST',headers:{'x-idempotency-key':paymentId,...clientDeviceHeaders(client)},body:JSON.stringify({
       order_id:orderId,order_amount:plan.price_minor/100,order_currency:'INR',
       customer_details:{customer_id:user.firebase_uid,customer_name:user.display_name,customer_email:user.email,customer_phone:user.phone},
       order_meta:{return_url:`${returnOrigin}/plans?cashfree_order_id=${orderId}`,notify_url:new URL(c.req.url).origin+'/v1/payments/cashfree/webhook'},
