@@ -1,4 +1,5 @@
 import {EnquiryConversation} from '../components/EnquiryConversation';
+import { ReferEarn } from '../components/ReferEarn';
 import { UnlockedProperties } from '../components/UnlockedProperties';
 import { ArrowRight, Building2, Eye, Gift, GitCompareArrows, Heart, Inbox, LayoutDashboard, Pencil, Plus, Search, Ticket, Trash2, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -93,6 +94,7 @@ export function Dashboard() {
   const items = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     ...(isOwner ? [{ id: 'listings', label: 'My listings', icon: Building2, count: data.listings.filter((l) => l.state === 'REJECTED').length }] : []),
+    { id: 'refer', label: 'Refer & Earn', icon: Gift },
     { id: 'enquiries', label: 'Enquiries', icon: Inbox, count: newEnquiries },
     { id: 'saved', label: 'Saved', icon: Heart, count: data.saved.length },
     { id: 'unlocked', label: 'Unlocked properties', icon: Eye },
@@ -108,6 +110,7 @@ export function Dashboard() {
     unlocked: ['Unlocked properties', 'Revisit properties you have unlocked, including their photos and owner contact details.'],
     access: ['My plan', 'Your current plan, its dates and your purchase history.'],
     profile: ['Profile', 'Your name and the phone number buyers use to reach you.'],
+    refer: ['Refer & Earn', 'Invite other property owners to Vilha and earn free listing promotions.'],
   };
   const [title, subtitle] = headings[tab] ?? headings.overview!;
 
@@ -177,7 +180,7 @@ export function Dashboard() {
   return (
     <>
     {conversation&&<EnquiryConversation key={conversation.id} enquiry={conversation} onClose={()=>setConversation(null)} onChanged={load}/>}
-    {deleteEnquiry&&<ConfirmDialog title="Delete conversation?" description="This permanently deletes this enquiry and every reply from the database for both people. It cannot be undone." confirmLabel="Delete permanently" onClose={()=>setDeleteEnquiry(null)} onConfirm={async()=>{await api(`/v1/workspace/enquiries/${encodeURIComponent(deleteEnquiry.id)}`,{method:'DELETE'},await token());await load();}}/>}
+    {deleteEnquiry&&<ConfirmDialog title="Delete this conversation for you?" description="It will be removed from your Enquiries. The other person keeps their copy. If they send a new reply, the conversation will come back." confirmLabel="Delete for me" onClose={()=>setDeleteEnquiry(null)} onConfirm={async()=>{await api(`/v1/workspace/enquiries/${encodeURIComponent(deleteEnquiry.id)}`,{method:'DELETE'},await token());await load();}}/>}
     <Workspace
       eyebrow="Your account"
       title={title}
@@ -196,6 +199,13 @@ export function Dashboard() {
           {tab === 'overview' && (
             <div className="space-y-6">
               <CreditBalance/>
+              {(
+                <Link to="/dashboard?tab=refer" className="group flex items-center gap-4 rounded-2xl bg-ink p-5 text-white transition hover:bg-[#1f1850]">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-[#7ee0d2]"><Gift className="size-5" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1"><span className="block font-bold text-white">Refer owners, earn free promotions</span><span className="block text-sm text-white/70">Invite owners you know and get your listings promoted for free.</span></span>
+                  <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                </Link>
+              )}
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {isOwner ? (
                   <>
@@ -319,6 +329,7 @@ export function Dashboard() {
             </div>
           ))}
 
+          {tab === 'refer' && <ReferEarn />}
           {tab === 'unlocked' && <UnlockedProperties />}
           {tab === 'access' && <MyPlan />}
 
@@ -370,7 +381,7 @@ function MyPlan() {
       <CreditBalance/>
         <section className="panel">
           <p className="eyebrow">Your credit packs</p>
-          <h2 className="mt-2 text-2xl font-extrabold">{access?access.packages.length?access.packages.map(pack=>pack.name).join(' + '):'No active paid credit pack':accessLoading?'Loading your packs...':'Pack information unavailable'}</h2>
+          <h2 className="mt-2 text-2xl font-extrabold">{access?access.packages?.length?access.packages.map(pack=>pack.name).join(' + '):'No active paid credit pack':accessLoading?'Loading your packs...':'Pack information unavailable'}</h2>
           <p className="mt-2 text-muted">View your available credits, active packs and purchase history here.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/plans" className="btn btn-primary">Get property credits<ArrowRight /></Link>

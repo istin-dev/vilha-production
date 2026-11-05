@@ -33,6 +33,11 @@ export function date(value?: string | null) {
   return value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 }
 
+/** "4 Nov 2026, 5:47 pm" in India time — unambiguous, unlike 4/11/2026. */
+export function dateTime(value?: string | null) {
+  return value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '—';
+}
+
 export function relativeDate(value?: string | null) {
   if (!value) return '';
   const days = Math.floor((Date.now() - new Date(value).getTime()) / 86_400_000);

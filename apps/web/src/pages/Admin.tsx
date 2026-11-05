@@ -1,7 +1,9 @@
 import {PaymentMethodsCheck} from '../components/PaymentMethodsCheck';
 import { AdminUnlocks } from '../components/AdminUnlocks';
+import { AdminReferrals } from '../components/AdminReferrals';
+import { AdminStorage } from '../components/AdminStorage';
 import { landRows, landFromRow } from '../lib/land';
-import { Activity, ArrowRight, Building2, CreditCard, Gift, Inbox, LayoutDashboard, ListChecks, LockKeyhole, Mail, Pencil, Plus, RefreshCw, Search, Settings2, Ticket, Trash2, Users } from 'lucide-react';
+import { Activity, ArrowRight, Building2, CreditCard, Gift, Inbox, LayoutDashboard, ListChecks, LockKeyhole, Mail, MessageCircle, Pencil, Plus, RefreshCw, Search, Settings2, Ticket, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
@@ -10,7 +12,7 @@ import { PrivateImage } from '../components/PrivateImage';
 import { ConfirmDialog, EmptyState, ErrorState, Modal, Notice, PageLoader, StatusBadge } from '../components/ui';
 import { Metric, Workspace } from '../components/Workspace';
 import { api, errorMessage } from '../lib/api';
-import { AMENITIES, area, availableLabel, date, depositLabel, distanceLabel, facingLabel, floorLabel, money, NEARBY_PLACES, NOT_SPECIFIED, openSidesCountLabel, openSidesLabel, parkingLabel, petsLabel, propertyAgeLabel, relativeDate, tenantLabel, typeLabel } from '../lib/format';
+import { AMENITIES, area, availableLabel, date, dateTime, depositLabel, distanceLabel, facingLabel, floorLabel, money, NEARBY_PLACES, NOT_SPECIFIED, openSidesCountLabel, openSidesLabel, parkingLabel, petsLabel, propertyAgeLabel, relativeDate, tenantLabel, typeLabel } from '../lib/format';
 import { photoCategoryLabel } from '../lib/photoCategories';
 import { usePageMeta } from '../lib/hooks';
 
@@ -18,7 +20,7 @@ type Listing = { revision: number; id: string; slug: string; title: string; loca
 type ListingDetail = Listing & { description: string; private_address: string; private_latitude?:number|null; private_longitude?:number|null; owner_phone: string | null; bedrooms: number | null; bathrooms: number | null; furnishing: string | null; facing: string | null; open_sides: string[] | null; rejection_reason: string | null;
   property_age: string | null; floor_number: number | null; parking: string | null; amenities: string[] | null; available_from: string | null; deposit_minor: number | null;
   tenant_preference: string | null; pets_allowed: number | null; nearby: Record<string, number> | null; images: { id: string; status: string; width?: number | null; height?: number | null; category?: string; free_visible?: number | null }[] };
-type Member = { firebase_uid: string; email: string; display_name: string; phone: string | null; role: string; status: string; listing_restricted?: number; available_credits?:number; deletion_pending?:number; approved_listing_count?:number; listing_count: number; created_at: string };
+type Member = { firebase_uid: string; email: string; display_name: string; phone: string | null; role: string; status: string; listing_restricted?: number; is_main_admin?: number; available_credits?:number; deletion_pending?:number; approved_listing_count?:number; listing_count: number; created_at: string };
 type Plan = { id: string; name: string; description: string; price_minor: number; duration_days: number; active: number; access_mode: string; listing_allowance?: number | null; credit_limit?: number | null; purchases?: number };
 type NewPlan = { audience: 'CUSTOMER' | 'OWNER' };
 type Payment = { provider?:'CASHFREE'|'RAZORPAY';provider_order_id?:string;provider_payment_id?:string|null;refunded_minor?:number;id: string; email: string; plan_name: string; amount_minor: number; status: string; razorpay_order_id: string; razorpay_payment_id: string | null; created_at: string };
@@ -34,6 +36,7 @@ const sections = [
   { id: 'listings', label: 'Listings', icon: Building2 },
   { id: 'users', label: 'People', icon: Users },
   { id: 'unlocks', label: 'Property unlocks', icon: LockKeyhole },
+  { id: 'referrals', label: 'Referral Management', icon: Gift },
   { id: 'messages', label: 'Messages', icon: Mail },
   { id: 'plans', label: 'Plans', icon: Ticket },
   { id: 'payments', label: 'Payments', icon: CreditCard },
@@ -54,6 +57,7 @@ const listingTabs = [
 export function Admin() {
   const { token, profile } = useAuth();
   const [tab, setTab] = useState('overview');
+  const [reloads, setReloads] = useState(0);
   const [data, setData] = useState<Data | null>(null);
   const [loadError, setLoadError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -185,7 +189,7 @@ export function Admin() {
       items={items}
       active={tab}
       onSelect={select}
-      actions={<button type="button" className="btn btn-outline" onClick={() => void load()} disabled={refreshing}><RefreshCw className={refreshing ? 'animate-spin' : ''} />Refresh</button>}
+      actions={<button type="button" className="btn btn-outline" onClick={() => { void load(); setReloads((n) => n + 1); }} disabled={refreshing}><RefreshCw className={refreshing ? 'animate-spin' : ''} />Refresh</button>}
     >
       {notice && <Notice tone={notice.tone} className="mb-5" onDismiss={() => setNotice(null)}>{notice.text}</Notice>}
       {!data && !loadError && <PageLoader label="Loading admin data…" />}
@@ -218,7 +222,7 @@ export function Admin() {
                 </section>
               </div>
               <section className="panel">
-                <h2 className="text-lg font-bold">Recent admin activity</h2>
+                <h2 className="text-lg font-bold">Recent activity</h2>
                 {data.activity.length ? (
                   <ul className="mt-4 divide-y divide-line">{data.activity.slice(0, 6).map((a) => (
                     <li key={a.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span className="font-semibold">{a.action.replaceAll('_', ' ').toLowerCase()}</span><span className="text-muted">{a.actor_email || 'System'} · {relativeDate(a.created_at)}</span></li>
@@ -247,7 +251,8 @@ export function Admin() {
             </div>
           )}
 
-          {tab === 'unlocks' && <AdminUnlocks onChanged={load} />}
+          {tab === 'unlocks' && <AdminUnlocks onChanged={load} refreshKey={reloads} />}
+          {tab === 'referrals' && <AdminReferrals />}
           {tab === 'users' && (
             <div className="space-y-5">
               <div className="grid gap-3 md:grid-cols-3">
@@ -265,14 +270,29 @@ export function Admin() {
                 statusColumn="Status"
                 columns={[
                   { label: 'Member', value: (u) => `${u.display_name} ${u.email} ${u.phone || ''}`, render: (u) => <><strong>{u.display_name}</strong><small>{u.email}</small><small>{u.phone ? `+91 ${u.phone}` : 'No phone'}</small></> },
-                  { label: 'Type', value: (u) => u.role, render: (u) => <span className="flex flex-wrap gap-1.5"><StatusBadge value={u.role} />{Boolean(u.listing_restricted) && <span className="badge badge-warning">Listing stopped</span>}</span> },
+                  { label: 'Type', value: (u) => u.role, render: (u) => <span className="flex flex-wrap gap-1.5"><StatusBadge value={u.role} />{u.is_main_admin === 1 && <span className="badge badge-brand">Main admin</span>}{Boolean(u.listing_restricted) && <span className="badge badge-warning">Listing stopped</span>}</span> },
                   { label: 'Status', value: (u) => u.status, render: (u) => u.deletion_pending?<span className="badge badge-warning">Deletion pending</span>:<StatusBadge value={u.status} /> },
                   { label: 'Listings', value: (u) => String(u.listing_count) },
-                  { label: 'Credits', value: (u) => String(u.available_credits??0), render:(u)=><span className="flex flex-col gap-2"><strong>{u.available_credits??0} credits</strong>{u.role!=='ADMIN'&&!u.deletion_pending&&<button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={()=>setCreditMember(u)}>Adjust credits</button>}</span> },
+                  { label: 'Credits', value: (u) => String(u.available_credits??0), render:(u)=>u.role==='ADMIN'?<span className="text-muted">Not used</span>:<span className="flex flex-col gap-2"><strong>{u.available_credits??0} credits</strong>{u.role!=='ADMIN'&&!u.deletion_pending&&<button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={()=>setCreditMember(u)}>Adjust credits</button>}</span> },
                   { label: 'Joined', value: (u) => date(u.created_at) },
                   {
-                    label: 'Actions', value: () => '', render: (u) => u.role !== 'ADMIN' && u.firebase_uid !== profile?.uid && (
+                    label: 'Actions', value: () => '', render: (u) => (
                       <span className="flex flex-wrap gap-2">
+                        {profile?.isMainAdmin && u.firebase_uid !== profile.uid && u.is_main_admin !== 1 && !u.deletion_pending && (u.role === 'ADMIN' || u.status === 'ACTIVE') && (
+                          <button type="button" className={`btn btn-sm ${u.role === 'ADMIN' ? 'btn-danger-outline' : 'btn-outline'}`} disabled={busy}
+                            onClick={() => setConfirm(u.role === 'ADMIN' ? {
+                              title: `Remove admin access from ${u.display_name}?`,
+                              description: `${u.display_name} (${u.email}) will lose the admin console and be signed out. They become ${u.listing_count > 0 ? 'an owner (they keep their listings)' : 'a customer'}.`,
+                              label: 'Remove admin',
+                              action: () => perform(`/v1/manage/users/${encodeURIComponent(u.firebase_uid)}/admin`, 'PATCH', { admin: false }, 'Admin access removed.'),
+                            } : {
+                              title: `Make ${u.display_name} an admin?`,
+                              description: `${u.display_name} (${u.email}) will get the full admin console: approve and delete listings, manage people, credits, plans and settings. Only make people you trust admins. You can remove it later.`,
+                              label: 'Make admin',
+                              action: () => perform(`/v1/manage/users/${encodeURIComponent(u.firebase_uid)}/admin`, 'PATCH', { admin: true }, 'This member is now an admin.'),
+                            })}>{u.role === 'ADMIN' ? 'Remove admin' : 'Make admin'}</button>
+                        )}
+                        {u.role !== 'ADMIN' && u.firebase_uid !== profile?.uid && (<>
                         <button type="button" className="btn btn-outline btn-sm" disabled={busy||Boolean(u.deletion_pending)}
                           onClick={() => setConfirm({
                             title: u.listing_restricted ? 'Allow listing again?' : 'Stop this member listing?',
@@ -288,6 +308,7 @@ export function Admin() {
                             action: () => perform(`/v1/admin/users/${u.firebase_uid}/${u.status === 'BLOCKED' ? 'unblock' : 'block'}`, 'POST', {}, u.status === 'BLOCKED' ? 'Account unblocked.' : 'Account blocked and sessions revoked.'),
                           })}>{u.status === 'BLOCKED' ? 'Unblock' : 'Block'}</button>
                         <button type="button" className="btn btn-danger-outline btn-sm" disabled={busy} onClick={()=>setConfirm({title:u.deletion_pending?'Retry account deletion?':'Permanently delete this user?',description:`Delete ${u.display_name} (${u.email}) from Firebase sign-in and remove their Vilha profile from People. ${u.listing_count} owned listing(s) will be archived. Available credits and account access will be revoked. Payment and audit history will be retained without their profile name, email or phone. This cannot be undone.`,label:u.deletion_pending?'Retry deletion':'Delete user',action:async()=>{const ok=await perform(`/v1/manage/users/${encodeURIComponent(u.firebase_uid)}`,'DELETE',{confirmUid:u.firebase_uid},'User deleted from Firebase and Vilha People.');if(!ok)await load();return ok;}})}><Trash2 />{u.deletion_pending?'Retry deletion':'Delete user'}</button>
+                        </>)}
                       </span>
                     ),
                   },
@@ -314,6 +335,15 @@ export function Admin() {
                     </div>
                   </div>
                   <p className="mt-3 whitespace-pre-line rounded-xl bg-canvas p-4 text-[15px] leading-relaxed">{m.message}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a className="btn btn-primary btn-sm" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: your message to Vilha')}&body=${encodeURIComponent(`Hi ${m.name.split(' ')[0]},\n\nThank you for contacting Vilha.\n\n\n\n— Vilha support\nvilha.in · +91 99941 15566\n\n> ${m.message.split('\n').join('\n> ')}`)}`}><Mail />Reply by email</a>
+                    {m.phone && (() => {
+                      const digits = m.phone.replace(/\D/g, '').replace(/^0+/, '');
+                      const wa = digits.length === 10 ? `91${digits}` : digits;
+                      return <a className="btn btn-sm bg-[#1fa855] text-white hover:bg-[#178f47]" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${m.name.split(' ')[0]}, this is Vilha support replying to your message: `)}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Reply on WhatsApp</a>;
+                    })()}
+                  </div>
+                  <p className="mt-2 text-xs text-muted">After replying, tap <b>Mark handled</b>.</p>
                 </li>
               ))}
             </ul>
@@ -329,7 +359,7 @@ export function Admin() {
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <div>
                         <h2 className="text-xl font-bold">{audience === 'CUSTOMER' ? 'Plans for buyers and tenants' : 'Plans for owners'}</h2>
-                        <p className="mt-1 text-sm text-muted">{audience === 'CUSTOMER' ? 'Unlimited access to every property’s details for a fixed period.' : data.settings.owner_listing_limit_enabled === true ? 'Extra listings on top of the free allowance. Shown to owners now.' : 'Extra listings for owners. Owners only see these when “Limit owner listings” is turned on in Settings.'}</p>
+                        <p className="mt-1 text-sm text-muted">{audience === 'CUSTOMER' ? 'Credit packs. Buyers spend credits to unlock a property; unused credits expire when the pack’s time runs out.' : data.settings.owner_listing_limit_enabled === true ? 'Extra listings on top of the free allowance. Shown to owners now.' : 'Extra listings for owners. Owners only see these when “Limit owner listings” is turned on in Settings.'}</p>
                       </div>
                       <button type="button" className="btn btn-primary btn-sm" onClick={() => setPlanEdit({ audience })}><Plus />New {audience === 'CUSTOMER' ? 'customer' : 'owner'} plan</button>
                     </div>
@@ -349,8 +379,9 @@ export function Admin() {
                                   {p.active ? 'Turn off' : 'Turn on'}
                                 </button>
                               )}
-                              {p.access_mode !== 'LIMITED_PROPERTIES' && (
-                                <button type="button" className="btn btn-danger-outline btn-sm" disabled={busy} onClick={() => setConfirm({ title: `Delete ${p.name}?`, description: p.purchases ? 'This plan has been purchased, so it cannot be deleted. Turn it off instead to stop offering it.' : 'The plan will be removed permanently. This cannot be undone.', label: 'Delete plan', action: () => perform(`/v1/manage/plans/${p.id}`, 'DELETE', {}, 'Plan deleted.') })}>
+                              {/* Purchased plans must be kept for payment records, so only unused plans offer Delete. */}
+                              {p.access_mode !== 'LIMITED_PROPERTIES' && !p.purchases && (
+                                <button type="button" className="btn btn-danger-outline btn-sm" disabled={busy} onClick={() => setConfirm({ title: `Delete ${p.name}?`, description: 'The plan will be removed permanently. This cannot be undone.', label: 'Delete plan', action: () => perform(`/v1/manage/plans/${p.id}`, 'DELETE', {}, 'Plan deleted.') })}>
                                   <Trash2 />Delete
                                 </button>
                               )}
@@ -403,11 +434,12 @@ export function Admin() {
                 { label: 'Action', value: (a) => a.action.replaceAll('_', ' ').toLowerCase(), render: (a) => <strong className="capitalize">{a.action.replaceAll('_', ' ').toLowerCase()}</strong> },
                 { label: 'By', value: (a) => a.actor_email || 'System' },
                 { label: 'Target', value: (a) => `${a.target_type} ${a.target_id || ''}`, render: (a) => <>{a.target_type}<small className="font-mono">{a.target_id?.slice(0, 12)}</small></> },
-                { label: 'When', value: (a) => new Date(a.created_at).toLocaleString('en-IN') },
+                { label: 'When', value: (a) => dateTime(a.created_at) },
               ]}
             />
           )}
 
+          {tab === 'settings' && <div className="mb-6"><AdminStorage /></div>}
           {tab === 'settings' && <SettingsForm settings={data.settings} busy={busy} onSave={(values) => perform('/v1/manage/settings', 'PATCH', values, 'Marketplace settings saved.')} />}
         </>
       )}

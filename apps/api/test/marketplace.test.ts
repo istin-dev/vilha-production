@@ -807,6 +807,14 @@ describe('admin property access locks',()=>{
   await lock();expect((await data('/v1/manage/unlocks?status=LOCKED','admin')).items).toHaveLength(1);expect((await data('/v1/manage/unlocks?status=UNLOCKED','admin')).items).toHaveLength(1);
   expect((await request('/v1/manage/unlocks?status=BAD','admin')).status).toBe(400);
  });
+ it('separates unlocks on listings the owner removed, and reports the listing state',async()=>{
+  addProperty('a');addProperty('b');await unlock();await unlock('b');
+  expect((await request('/v1/owner/properties/b/archive','owner','POST',{})).status).toBe(200);
+  const removed=await data('/v1/manage/unlocks?status=REMOVED','admin');
+  expect(removed.items.map((i:any)=>[i.property_id,i.property_state])).toEqual([['b','ARCHIVED']]);
+  expect((await data('/v1/manage/unlocks?status=UNLOCKED','admin')).items.map((i:any)=>i.property_id)).toEqual(['a']);
+  expect((await data('/v1/manage/unlocks','admin')).total).toBe(2);
+ });
  it('locks only the selected pair without refund, keeps its cover and blocks additional photos and contacts',async()=>{
   addProperty('a');addProperty('b');addImage('cover','a','PUBLISHED');addImage('extra','a','PUBLISHED',1);sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run('cover',new Uint8Array(readFileSync(new URL('./fixtures/photo-800x600.jpg',import.meta.url))),stamp());
   await unlock();await unlock('b');await unlock('a','admin');expect(await balance()).toBe(2);
@@ -950,4 +958,334 @@ describe('synchronized Firebase and Vilha account deletion',()=>{
   sqlite.prepare("INSERT INTO account_deletions(user_uid,requested_by_uid,requested_at,replacement_email) VALUES('removed','admin',?,'removed@deleted.vilha.invalid')").run(stamp());
   expect(()=>sqlite.prepare("INSERT INTO users(firebase_uid,email,display_name,created_at,updated_at) VALUES('removed','again@example.com','Again',?,?)").run(stamp(),stamp())).toThrow('ACCOUNT_DELETED');
  });
+});
+
+describe('main admin manages administrators', () => {
+  const setAdmin = (uid: string, admin: boolean, actor = 'admin') => request(`/v1/manage/users/${uid}/admin`, actor, 'PATCH', { admin });
+  const role = (uid: string) => (sqlite.prepare('SELECT role FROM users WHERE firebase_uid=?').get(uid) as any).role;
+  beforeEach(() => { sqlite.prepare("UPDATE users SET is_main_admin=1 WHERE firebase_uid='admin'").run(); });
+
+  it('lets the main admin make and remove admins, with audit entries', async () => {
+    expect((await setAdmin('customer', true)).status).toBe(200);
+    expect(role('customer')).toBe('ADMIN');
+    expect((await request('/v1/manage/users', 'customer')).status).toBe(200);
+    expect((await setAdmin('customer', false)).status).toBe(200);
+    expect(role('customer')).toBe('CUSTOMER');
+    expect((await request('/v1/manage/users', 'customer')).status).toBe(403);
+    const actions = sqlite.prepare("SELECT action FROM audit_logs WHERE target_id='customer' AND action LIKE 'ADMIN_%' ORDER BY created_at").all().map((r: any) => r.action);
+    expect(actions).toEqual(['ADMIN_GRANTED', 'ADMIN_REVOKED']);
+  });
+
+  it('keeps owner tools for former admins who have listings', async () => {
+    await setAdmin('owner', true);
+    addProperty('former-admin-house');
+    expect((await setAdmin('owner', false)).status).toBe(200);
+    expect(role('owner')).toBe('OWNER');
+  });
+
+  it('refuses other admins, self-changes, the main admin and blocked accounts', async () => {
+    await setAdmin('owner', true);
+    expect((await setAdmin('customer', true, 'owner')).status).toBe(403);
+    expect((await setAdmin('admin', false, 'owner')).status).toBe(403);
+    expect((await setAdmin('admin', false)).status).toBe(409);
+    expect((await setAdmin('customer', true, 'customer')).status).toBe(403);
+    sqlite.prepare("UPDATE users SET status='BLOCKED' WHERE firebase_uid='customer'").run();
+    expect((await setAdmin('customer', true)).status).toBe(409);
+    expect(role('customer')).toBe('CUSTOMER');
+    expect((await request('/v1/manage/users/customer/admin', 'admin', 'PATCH', { admin: 'yes' })).status).toBe(400);
+  });
+
+  it('protects the main admin and allows only one, in the database itself', () => {
+    expect(() => sqlite.prepare("UPDATE users SET role='CUSTOMER' WHERE firebase_uid='admin'").run()).toThrow(/MAIN_ADMIN_PROTECTED/);
+    expect(() => sqlite.prepare("UPDATE users SET status='BLOCKED' WHERE firebase_uid='admin'").run()).toThrow(/MAIN_ADMIN_PROTECTED/);
+    expect(() => sqlite.prepare("UPDATE users SET is_main_admin=1 WHERE firebase_uid='customer'").run()).toThrow();
+    sqlite.prepare("UPDATE users SET role='ADMIN' WHERE firebase_uid='owner'").run();
+    expect(() => sqlite.prepare("UPDATE users SET is_main_admin=1 WHERE firebase_uid='owner'").run()).toThrow();
+  });
+
+  it('reports the main admin flag on /v1/me and in People', async () => {
+    expect(((await (await request('/v1/me', 'admin')).json()) as any).data.isMainAdmin).toBe(true);
+    expect(((await (await request('/v1/me', 'customer')).json()) as any).data.isMainAdmin).toBe(false);
+    const people = ((await (await request('/v1/manage/users', 'admin')).json()) as any).data;
+    expect(people.find((u: any) => u.firebase_uid === 'admin').is_main_admin).toBe(1);
+  });
+});
+
+describe('owner referrals and rewards', () => {
+  const addUser = (uid: string, phone: string | null, role = 'CUSTOMER', createdAt = stamp()) =>
+    sqlite.prepare("INSERT INTO users(firebase_uid,email,display_name,phone,role,status,created_at,updated_at) VALUES(?,?,?,?,?,'ACTIVE',?,?)").run(uid, `${uid}@example.com`, `Owner ${uid}`, phone, role, createdAt, createdAt);
+  const listFor = (uid: string, state = 'APPROVED') =>
+    sqlite.prepare("INSERT INTO properties(id,owner_uid,slug,title,description,purpose,property_type,price_minor,area_sqft,locality,district,private_address,state,approved_at,created_at,updated_at) VALUES(?,?,?,?,'A detailed description of this property.','SALE','House',100000000,1000,'Kakuppam','Villupuram','Private',?,?,?,?)")
+      .run(`p-${uid}`, uid, `slug-p-${uid}`, `House of ${uid}`, state, state === 'APPROVED' ? stamp() : null, stamp(), stamp());
+  const page = async (uid = 'owner') => ((await (await request('/v1/workspace/referrals', uid)).json()) as any).data;
+  const claim = (uid: string, code: string) => request('/v1/workspace/referral-claim', uid, 'POST', { code });
+  const admin = async () => ((await (await request('/v1/manage/referrals', 'admin')).json()) as any).data;
+  const decide = (id: string, status: string, reason?: string) => request(`/v1/manage/referrals/${id}`, 'admin', 'PATCH', { status, reason });
+  let code = '';
+  beforeEach(async () => {
+    sqlite.prepare("UPDATE users SET phone='9000000001' WHERE firebase_uid='owner'").run();
+    sqlite.prepare("UPDATE users SET phone='9000000002' WHERE firebase_uid='customer'").run();
+    sqlite.prepare("UPDATE users SET phone='9000000003' WHERE firebase_uid='admin'").run();
+    code = (await page()).code;
+  });
+  /** Registers n referred owners with approved listings and approves them all. */
+  const approvedReferrals = async (n: number, from = 0) => {
+    for (let i = from; i < from + n; i++) { addUser(`new${i}`, `91000000${String(i).padStart(2, '0')}`); expect((await claim(`new${i}`, code)).status).toBe(200); listFor(`new${i}`); }
+    for (const r of (await admin()).referrals.filter((r: any) => r.status === 'ELIGIBLE')) expect((await decide(r.id, 'APPROVED')).status).toBe(200);
+  };
+
+  it('gives every member one stable code and link, including customers', async () => {
+    expect(code).toMatch(/^VILHA[A-Z0-9]{5}$/);
+    expect((await page()).link).toBe(`https://vilha.in/register?ref=${code}`);
+    expect((await page()).code).toBe(code);
+    const customer = await page('customer');
+    expect(customer.code).toMatch(/^VILHA[A-Z0-9]{5}$/);
+    expect(customer.code).not.toBe(code);
+  });
+
+  it('links a new account at registration; rejects self, old accounts, repeats and bad codes', async () => {
+    addUser('fresh', '9100000001');
+    expect((await claim('fresh', code)).status).toBe(200);
+    expect(((await (await claim('fresh', code)).json()) as any).data.attached).toBe(false);
+    expect((await claim('owner', code)).status).toBe(409);
+    addUser('old', '9100000002', 'CUSTOMER', new Date(Date.now() - 10 * 86_400_000).toISOString());
+    expect((await claim('old', code)).status).toBe(409);
+    addUser('samephone', '9000000001');
+    expect(((await (await claim('samephone', code)).json()) as any).error.code).toBe('SELF_REFERRAL');
+    addUser('typo', '9100000003');
+    expect((await claim('typo', 'VILHAZZZZZ')).status).toBe(404);
+    expect((await claim('typo', 'not-a-code')).status).toBe(400);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM owner_referrals').get()?.n).toBe(1);
+  });
+
+  it('counts a referral only after an approved listing and admin approval', async () => {
+    addUser('n1', '9100000011'); await claim('n1', code);
+    expect((await page()).summary).toMatchObject({ successful: 0, pending: 1 });
+    let row = (await admin()).referrals[0];
+    expect(row.status).toBe('PENDING');
+    expect((await decide(row.id, 'APPROVED')).status).toBe(409);
+    listFor('n1', 'PENDING_REVIEW');
+    expect((await admin()).referrals[0].status).toBe('PENDING');
+    sqlite.prepare("UPDATE properties SET state='APPROVED' WHERE owner_uid='n1'").run();
+    row = (await admin()).referrals[0];
+    expect(row).toMatchObject({ status: 'ELIGIBLE', eligible: true });
+    expect((await decide(row.id, 'APPROVED')).status).toBe(200);
+    const mine = await page();
+    expect(mine.summary).toMatchObject({ successful: 1, pending: 0 });
+    expect(mine.history[0]).toMatchObject({ name: 'Owner n.', status: 'APPROVED', counted: true });
+  });
+
+  it('refuses approval for duplicate or missing mobile numbers; rejection needs a reason', async () => {
+    addUser('dup', '9000000002'); await claim('dup', code); listFor('dup');
+    const row = (await admin()).referrals[0];
+    expect(row.checks.phoneUnique).toBe(false);
+    expect(((await (await decide(row.id, 'APPROVED')).json()) as any).error.message).toMatch(/used by another account/);
+    expect((await decide(row.id, 'REJECTED')).status).toBe(400);
+    expect((await decide(row.id, 'REJECTED', 'Duplicate account')).status).toBe(200);
+    expect((await page()).history[0]).toMatchObject({ status: 'REJECTED', reason: 'Duplicate account', counted: false });
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='REFERRAL_REJECTED'").get()?.n).toBe(1);
+  });
+
+  it('issues each milestone reward exactly once and only for approved referrals', async () => {
+    await approvedReferrals(2);
+    expect((await page()).rewards).toHaveLength(0);
+    await approvedReferrals(1, 2);
+    let rewards = (await page()).rewards;
+    expect(rewards.map((r: any) => r.reward_type)).toEqual(['PROMOTED_LISTING']);
+    const ref = (await admin()).referrals.find((r: any) => r.status === 'APPROVED');
+    await decide(ref.id, 'REJECTED', 'Checked again: not genuine');
+    await decide(ref.id, 'PENDING', 'Re-checking documents');
+    await decide(ref.id, 'APPROVED');
+    expect((await page()).rewards).toHaveLength(1);
+    await approvedReferrals(2, 3);
+    rewards = (await page()).rewards;
+    expect(rewards.map((r: any) => r.reward_type).sort()).toEqual(['FEATURED_LISTING', 'PROMOTED_LISTING']);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='REFERRAL_REWARD_ISSUED'").get()?.n).toBe(2);
+    expect(() => sqlite.prepare("INSERT INTO owner_rewards(id,owner_uid,milestone_id,referrals_required,reward_type,promotion_days,earned_at,updated_at) VALUES('x','owner','milestone-3',3,'PROMOTED_LISTING',15,'t','t')").run()).toThrow();
+  });
+
+  it('redeems a reward on an approved listing, puts it first in search, and only once', async () => {
+    await approvedReferrals(3);
+    addProperty('mine');
+    addProperty('other-newer');
+    const reward = (await page()).rewards[0];
+    expect((await request(`/v1/workspace/rewards/${reward.id}/redeem`, 'customer', 'POST', { propertyId: 'mine' })).status).toBe(409);
+    expect((await request(`/v1/workspace/rewards/${reward.id}/redeem`, 'owner', 'POST', { propertyId: 'p-new0' })).status).toBe(400);
+    expect((await request(`/v1/workspace/rewards/${reward.id}/redeem`, 'owner', 'POST', { propertyId: 'mine' })).status).toBe(200);
+    expect((await request(`/v1/workspace/rewards/${reward.id}/redeem`, 'owner', 'POST', { propertyId: 'mine' })).status).toBe(409);
+    const items = ((await (await request('/v1/properties?limit=24')).json()) as any).data.items;
+    expect(items[0]).toMatchObject({ id: 'mine', isPromoted: true, isFeatured: false });
+    expect((await page()).rewards[0]).toMatchObject({ status: 'REDEEMED', redeemed_title: 'Property mine' });
+  });
+
+  it('lets admins revoke rewards (ending the promotion), expire them, and edit milestones; members cannot', async () => {
+    await approvedReferrals(3);
+    addProperty('mine');
+    const reward = (await page()).rewards[0];
+    await request(`/v1/workspace/rewards/${reward.id}/redeem`, 'owner', 'POST', { propertyId: 'mine' });
+    expect((await request(`/v1/manage/rewards/${reward.id}`, 'admin', 'PATCH', { action: 'REVOKE', reason: 'Fraud found' })).status).toBe(200);
+    const items = ((await (await request('/v1/properties?limit=24')).json()) as any).data.items;
+    expect(items.find((p: any) => p.id === 'mine').isPromoted).toBe(false);
+    sqlite.prepare("UPDATE owner_rewards SET status='AVAILABLE',expires_at='2020-01-01T00:00:00.000Z' WHERE id=?").run(reward.id);
+    expect((await page()).rewards[0].status).toBe('EXPIRED');
+    expect((await request('/v1/manage/referral-milestones/milestone-3', 'admin', 'PATCH', { referralsRequired: 4, rewardType: 'PROMOTED_LISTING', promotionDays: 20, redeemWithinDays: null, active: true })).status).toBe(200);
+    expect((await request('/v1/manage/referral-milestones/milestone-3', 'admin', 'PATCH', { referralsRequired: 5, rewardType: 'PROMOTED_LISTING', promotionDays: 20, redeemWithinDays: null, active: true })).status).toBe(409);
+    expect((await request('/v1/manage/referral-milestones', 'admin', 'POST', { referralsRequired: 10, rewardType: 'FEATURED_LISTING', promotionDays: 60, redeemWithinDays: 120, active: true })).status).toBe(201);
+    for (const [path, method] of [['/v1/manage/referrals', 'GET'], ['/v1/manage/referral-milestones', 'POST'], [`/v1/manage/rewards/${reward.id}`, 'PATCH']]) expect((await request(path!, 'owner', method!, method === 'GET' ? undefined : {})).status).toBe(403);
+    expect((await request('/v1/manage/referral-codes/owner', 'admin', 'PATCH', { active: false })).status).toBe(200);
+    addUser('late', '9100000099');
+    expect((await claim('late', code)).status).toBe(404);
+  });
+
+  it('cancelling one of two stacked rewards keeps only the other reward’s days', async () => {
+    addProperty('mine');
+    const t = stamp();
+    sqlite.prepare("INSERT INTO referral_milestones(id,referrals_required,reward_type,promotion_days,redeem_within_days,active,created_at,updated_at) VALUES('milestone-9',9,'PROMOTED_LISTING',10,NULL,1,?,?)").run(t, t);
+    const add = sqlite.prepare("INSERT INTO owner_rewards(id,owner_uid,milestone_id,referrals_required,reward_type,promotion_days,earned_at,updated_at) VALUES(?,?,?,?,'PROMOTED_LISTING',?,?,?)");
+    add.run('reward-a', 'owner', 'milestone-3', 3, 15, t, t);
+    add.run('reward-b', 'owner', 'milestone-9', 9, 10, t, t);
+    for (const id of ['reward-a', 'reward-b']) expect((await request(`/v1/workspace/rewards/${id}/redeem`, 'owner', 'POST', { propertyId: 'mine' })).status).toBe(200);
+    const until = () => (sqlite.prepare("SELECT promoted_until FROM properties WHERE id='mine'").get() as any).promoted_until as string | null;
+    const endA = (sqlite.prepare("SELECT promotion_ends_at e FROM owner_rewards WHERE id='reward-a'").get() as any).e;
+    const endB = (sqlite.prepare("SELECT promotion_ends_at e FROM owner_rewards WHERE id='reward-b'").get() as any).e;
+    expect(until()).toBe(endB);
+    // Cancelling the later reward removes only its extension.
+    expect((await request('/v1/manage/rewards/reward-b', 'admin', 'PATCH', { action: 'REVOKE', reason: 'Fraud found' })).status).toBe(200);
+    expect(until()).toBe(endA);
+    // Cancelling the last one ends the promotion.
+    expect((await request('/v1/manage/rewards/reward-a', 'admin', 'PATCH', { action: 'REVOKE', reason: 'Fraud found' })).status).toBe(200);
+    expect(until()).toBeNull();
+    expect((await request('/v1/manage/rewards/reward-a', 'admin', 'PATCH', { action: 'REVOKE', reason: 'Fraud found' })).status).toBe(409);
+  });
+});
+
+describe('R2 photo storage', () => {
+  /** In-memory stand-in for the R2 bucket binding. */
+  const bucket = new Map<string, Uint8Array>();
+  const uploaded = new Map<string, Date>();
+  const fakeR2 = {
+    list: async ({ prefix = '' }: { prefix?: string }) => ({ objects: [...bucket.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key, uploaded: uploaded.get(key) ?? new Date() })), truncated: false }),
+    put: async (key: string, value: ArrayBuffer | Uint8Array) => { uploaded.set(key, new Date()); bucket.set(key, new Uint8Array(value instanceof Uint8Array ? value : new Uint8Array(value))); return {}; },
+    get: async (key: string) => { const v = bucket.get(key); return v ? { arrayBuffer: async () => v.slice().buffer, body: v } : null; },
+    head: async (key: string) => { const v = bucket.get(key); return v ? { size: v.byteLength } : null; },
+    delete: async (keys: string | string[]) => { for (const k of Array.isArray(keys) ? keys : [keys]) bucket.delete(k); },
+  };
+  const jpeg = () => readFileSync(new URL('./fixtures/photo-800x600.jpg', import.meta.url));
+  const draft = { title: 'Independent house near bus stand', description: 'A detailed and accurate property description.', purpose: 'SALE', propertyType: 'House', priceMinor: 45_00_000_00, bedrooms: 2, bathrooms: 2, areaSqft: 1200, locality: 'Gingee Road', address: '12 Private Street', submit: false };
+  const upload = (propertyId: string) => worker.fetch(new Request(`https://test.local/v1/owner/properties/${propertyId}/images`, {
+    method: 'POST', headers: { 'x-test-user': 'owner', 'content-type': 'image/jpeg' }, body: jpeg(),
+  }), env, {} as ExecutionContext);
+  beforeEach(() => { bucket.clear(); (env as any).PHOTOS = fakeR2; });
+  afterEach(() => { delete (env as any).PHOTOS; });
+
+  it('stores new uploads in R2 only, serves them to the owner, and publishes the same object on approval', async () => {
+    const { data } = await (await request('/v1/owner/properties', 'owner', 'POST', draft)).json() as any;
+    const res = await upload(data.id);
+    expect(res.status).toBe(201);
+    const imageId = ((await res.json()) as any).data.id;
+    const row = sqlite.prepare('SELECT staging_key,public_key FROM property_images WHERE id=?').get(imageId) as any;
+    expect(row.staging_key).toBe(`r2/owner/${data.id}/${imageId}.jpeg`);
+    expect(bucket.has(row.staging_key)).toBe(true);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM property_image_data').get()?.n).toBe(0);
+    const own = await request(`/v1/workspace/images/${imageId}`, 'owner');
+    expect(own.status).toBe(200);
+    expect(own.headers.get('content-type')).toBe('image/jpeg');
+    expect((await request(`/v1/workspace/images/${imageId}`, 'customer')).status).toBe(404);
+    sqlite.prepare("UPDATE properties SET state='PENDING_REVIEW' WHERE id=?").run(data.id);
+    const revision = (sqlite.prepare('SELECT revision FROM properties WHERE id=?').get(data.id) as any).revision;
+    expect((await request(`/v1/admin/properties/${data.id}/review`, 'admin', 'POST', { decision: 'APPROVE', revision })).status).toBe(200);
+    const published = sqlite.prepare('SELECT public_key,status FROM property_images WHERE id=?').get(imageId) as any;
+    expect(published).toMatchObject({ public_key: row.staging_key, status: 'PUBLISHED' });
+    const cover = await request(`/v1/images/${published.public_key}`);
+    expect(cover.status).toBe(200);
+    expect(new Uint8Array(await cover.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+  });
+
+  it('removes the R2 object when the owner deletes a draft photo', async () => {
+    const { data } = await (await request('/v1/owner/properties', 'owner', 'POST', draft)).json() as any;
+    const imageId = ((await (await upload(data.id)).json()) as any).data.id;
+    expect(bucket.size).toBe(1);
+    expect((await request(`/v1/workspace/listings/${data.id}/images/${imageId}`, 'owner', 'DELETE')).status).toBe(200);
+    expect(bucket.size).toBe(0);
+  });
+
+  it('moves legacy D1 photos to R2 for admins only, verified, keeping published photos visible', async () => {
+    addProperty('legacy');
+    addImage('legacy-img', 'legacy', 'PUBLISHED');
+    sqlite.prepare("UPDATE property_images SET public_key='d1/legacy-img' WHERE id='legacy-img'").run();
+    sqlite.prepare('INSERT INTO property_image_data(image_id,data,created_at) VALUES(?,?,?)').run('legacy-img', jpeg(), stamp());
+    expect((await request('/v1/images/d1/legacy-img')).status).toBe(200);
+    expect(((await (await request('/v1/manage/storage', 'admin')).json()) as any).data).toMatchObject({ r2Connected: true, d1Photos: 1, r2Photos: 0 });
+    expect((await request('/v1/manage/storage/migrate-photos', 'owner', 'POST', { limit: 5 })).status).toBe(403);
+    const moved = ((await (await request('/v1/manage/storage/migrate-photos', 'admin', 'POST', { limit: 5 })).json()) as any).data;
+    expect(moved).toEqual({ moved: 1, failed: 0, remaining: 0 });
+    const row = sqlite.prepare("SELECT staging_key,public_key FROM property_images WHERE id='legacy-img'").get() as any;
+    expect(row.public_key).toBe('r2/owner/legacy/legacy-img.jpeg');
+    expect(row.staging_key).toBe(row.public_key);
+    expect(bucket.has(row.public_key)).toBe(true);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM property_image_data').get()?.n).toBe(0);
+    expect((await request(`/v1/images/${row.public_key}`)).status).toBe(200);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='PHOTOS_MOVED_TO_R2'").get()?.n).toBe(1);
+  });
+
+  it('removes only unused, older R2 files and reports where photos come from', async () => {
+    const { data } = await (await request('/v1/owner/properties', 'owner', 'POST', draft)).json() as any;
+    const imageId = ((await (await upload(data.id)).json()) as any).data.id;
+    const usedKey = (sqlite.prepare('SELECT staging_key FROM property_images WHERE id=?').get(imageId) as any).staging_key;
+    const old = new Date(Date.now() - 2 * 3_600_000);
+    for (const key of ['r2/owner/x/orphan-old.jpeg', 'r2/owner/x/orphan-new.jpeg']) bucket.set(key, new Uint8Array([1]));
+    uploaded.set('r2/owner/x/orphan-old.jpeg', old);
+    uploaded.set(usedKey, old);
+    expect((await request('/v1/manage/storage/cleanup', 'owner', 'POST', {})).status).toBe(403);
+    const result = ((await (await request('/v1/manage/storage/cleanup', 'admin', 'POST', {})).json()) as any).data;
+    expect(result).toEqual({ checked: 3, removed: 1 });
+    expect([...bucket.keys()].sort()).toEqual([usedKey, 'r2/owner/x/orphan-new.jpeg'].sort());
+    const status = ((await (await request('/v1/manage/storage', 'admin')).json()) as any).data;
+    expect(status.breakdown).toMatchObject({ notPublished: 1 });
+  });
+
+  it('applies the per-owner and total photo storage limits to R2 uploads', async () => {
+    const { data } = await (await request('/v1/owner/properties', 'owner', 'POST', draft)).json() as any;
+    const setLimit = (key: string, value: number) => sqlite.prepare('INSERT INTO settings(key,value_json,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json').run(key, String(value), stamp());
+    setLimit('max_owner_upload_bytes', 1000);
+    const blocked = await upload(data.id);
+    expect(blocked.status).toBe(409);
+    expect(((await blocked.json()) as any).error.code).toBe('OWNER_STORAGE_LIMIT');
+    setLimit('max_owner_upload_bytes', 50_000_000);
+    setLimit('max_total_upload_bytes', 1000);
+    expect(((await (await upload(data.id)).json()) as any).error.code).toBe('TOTAL_STORAGE_LIMIT');
+    expect(bucket.size).toBe(0);
+    setLimit('max_total_upload_bytes', 350_000_000);
+    expect((await upload(data.id)).status).toBe(201);
+    expect(bucket.size).toBe(1);
+  });
+
+  it('keeps using D1 when R2 is not connected', async () => {
+    delete (env as any).PHOTOS;
+    const { data } = await (await request('/v1/owner/properties', 'owner', 'POST', draft)).json() as any;
+    expect((await upload(data.id)).status).toBe(201);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM property_image_data').get()?.n).toBe(1);
+    expect((await request('/v1/manage/storage/migrate-photos', 'admin', 'POST', {})).status).toBe(409);
+  });
+});
+
+describe('public read rate limit', () => {
+  afterEach(() => { delete (env as any).PUBLIC_LIMITER; });
+  it('blocks a network after its read allowance, per network, and leaves writes to their own limits', async () => {
+    const counts = new Map<string, number>();
+    (env as any).PUBLIC_LIMITER = { limit: async ({ key }: { key: string }) => { const n = (counts.get(key) ?? 0) + 1; counts.set(key, n); return { success: n <= 2 }; } };
+    const from = (ip: string) => request('/v1/properties', '', 'GET', undefined, { 'cf-connecting-ip': ip });
+    expect((await from('1.1.1.1')).status).toBe(200);
+    expect((await from('1.1.1.1')).status).toBe(200);
+    const blocked = await from('1.1.1.1');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get('retry-after')).toBe('60');
+    expect(((await blocked.json()) as any).error.code).toBe('RATE_LIMITED');
+    expect((await from('2.2.2.2')).status).toBe(200);
+    const post = await request('/v1/contact', '', 'POST', {}, { 'cf-connecting-ip': '1.1.1.1' });
+    expect(post.status).not.toBe(429);
+  });
+  it('does nothing when the limiter is not connected', async () => {
+    for (let i = 0; i < 5; i++) expect((await request('/v1/properties')).status).toBe(200);
+  });
 });

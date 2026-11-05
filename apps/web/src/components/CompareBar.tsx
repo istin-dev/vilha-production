@@ -2,6 +2,7 @@ import { GitCompareArrows, Info, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { COMPARE_LIMIT, useShortlist } from '../lib/shortlist';
+import { useMobileTabBar } from './MobileTabBar';
 
 const hiddenOn = ['/compare', '/admin', '/list-property'];
 
@@ -13,6 +14,7 @@ export function CompareBar() {
   useEffect(() => notify(''), [pathname, notify]);
   // Property pages already have a fixed contact bar at the bottom on phones.
   const onPropertyPage = pathname.startsWith('/properties/');
+  const tabBar = useMobileTabBar();
   const show = compare.length > 0 && !hiddenOn.some((path) => pathname.startsWith(path));
 
   return (
@@ -23,7 +25,7 @@ export function CompareBar() {
         </div>
       )}
       {show && (
-        <div className={`fixed inset-x-0 z-40 px-4 ${onPropertyPage ? 'bottom-[84px] lg:bottom-4' : 'bottom-4'}`} role="region" aria-label="Compare list">
+        <div className={`fixed inset-x-0 z-40 px-4 ${onPropertyPage ? 'bottom-[84px] lg:bottom-4' : tabBar ? 'bottom-[76px] lg:bottom-4' : 'bottom-4'}`} role="region" aria-label="Compare list">
           <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-pop)] sm:p-3.5">
             <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong sm:grid"><GitCompareArrows className="size-5" aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">

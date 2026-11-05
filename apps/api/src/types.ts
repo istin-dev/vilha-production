@@ -3,6 +3,8 @@ export type Env = {
   DB: D1Database;
   PHOTOS: R2Bucket;
   RATE_LIMITER: DurableObjectNamespace;
+  /** Cloudflare Workers rate-limit binding for public reads (absent locally and in tests). */
+  PUBLIC_LIMITER?: { limit: (options: { key: string }) => Promise<{ success: boolean }> };
   ENVIRONMENT: string;
   ALLOWED_ORIGINS: string;
   IMAGES_PUBLIC_URL: string;

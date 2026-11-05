@@ -1,5 +1,6 @@
 import {enquiries} from './lib/enquiries';
-import {privateImageResponse} from './lib/imageMetadata';
+import {referrals} from './lib/referrals';
+import {cleanupUnusedR2,deleteR2,migrateD1Photos,photoResponse} from './lib/photoStore';
 import { deleteFirebaseUser, firebaseAdminConfigured } from './lib/firebaseAdmin';
 import {runCashfreeMaintenance} from './lib/cashfree';
 import {rateLimit,listingMutationGuard} from './lib/security';
@@ -14,6 +15,7 @@ export const management=new Hono<{Bindings:Env;Variables:Variables}>();
 management.use('/v1/manage/*',authenticate,requireRole('ADMIN'));
 management.use('/v1/workspace/*',authenticate);
 management.route('/',enquiries);
+management.route('/',referrals);
 management.use('/v1/workspace/listings/*',listingMutationGuard,ownerMutationLimits);
 management.use('/v1/manage/users/:uid/*',async(c,next)=>{
  if(c.req.method==='DELETE'){await next();return;}
@@ -38,6 +40,37 @@ management.delete('/v1/manage/users/:uid',async c=>{
  return c.json({data:{deleted:true,firebaseDeleted:true,historyRetained:true}});
 });
 
+// Only the main admin can make a member an administrator or remove administrator access.
+management.patch('/v1/manage/users/:uid/admin',async c=>{
+ const actor=c.get('user').uid,uid=c.req.param('uid');
+ const me=await c.env.DB.prepare('SELECT is_main_admin FROM users WHERE firebase_uid=?').bind(actor).first<{is_main_admin:number}>();
+ if(me?.is_main_admin!==1)return c.json({error:{code:'MAIN_ADMIN_REQUIRED',message:'Only the main admin can change who is an administrator.'}},403);
+ const body=await c.req.json<{admin?:unknown}>().catch(()=>null);
+ if(typeof body?.admin!=='boolean')return c.json({error:{message:'Choose whether this member should be an administrator.'}},400);
+ if(uid===actor)return c.json({error:{message:'You cannot change your own administrator access.'}},409);
+ const target=await c.env.DB.prepare('SELECT role,status,is_main_admin,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid) listings FROM users u WHERE firebase_uid=?').bind(uid).first<{role:string;status:string;is_main_admin:number;listings:number}>();
+ if(!target)return c.json({error:{message:'User not found.'}},404);
+ if(target.is_main_admin===1)return c.json({error:{message:'The main admin cannot be changed here.'}},409);
+ const stamp=now(),epoch=Math.floor(Date.now()/1000);
+ if(body.admin){
+  if(target.role==='ADMIN')return c.json({data:{role:'ADMIN',unchanged:true}});
+  if(target.status!=='ACTIVE')return c.json({error:{message:'Unblock this account before making it an administrator.'}},409);
+  await c.env.DB.batch([
+   c.env.DB.prepare("UPDATE users SET role='ADMIN',listing_restricted=0,updated_at=? WHERE firebase_uid=? AND role!='ADMIN' AND status='ACTIVE'").bind(stamp,uid),
+   c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'ADMIN_GRANTED','user',?,?,?)").bind(id(),actor,uid,JSON.stringify({from:target.role}),stamp),
+  ]);
+  return c.json({data:{role:'ADMIN'}});
+ }
+ if(target.role!=='ADMIN')return c.json({data:{role:target.role,unchanged:true}});
+ // Former admins keep owner tools if they have listings; their current sessions must sign in again.
+ const role=target.listings>0?'OWNER':'CUSTOMER';
+ await c.env.DB.batch([
+  c.env.DB.prepare("UPDATE users SET role=?,sessions_valid_after=?,updated_at=? WHERE firebase_uid=? AND role='ADMIN' AND is_main_admin=0").bind(role,epoch,stamp,uid),
+  c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'ADMIN_REVOKED','user',?,?,?)").bind(id(),actor,uid,JSON.stringify({to:role}),stamp),
+ ]);
+ return c.json({data:{role}});
+});
+
 management.post('/v1/manage/users/:uid/credits',async c=>{
  const body=await c.req.json<{operationId?:string;action?:string;amount?:number;reason?:string}>().catch(()=>null);
  if(!body||typeof body.operationId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.operationId)||!['ADD','REMOVE'].includes(body.action??'')||!Number.isInteger(body.amount)||body.amount!<1||body.amount!>1000||body.reason!==undefined&&(typeof body.reason!=='string'||body.reason.length>500))return c.json({error:{message:'Choose add or remove and enter 1 to 1000 whole credits.'}},400);
@@ -56,10 +89,11 @@ management.post('/v1/manage/users/:uid/credits',async c=>{
 
 management.get('/v1/manage/unlocks',async c=>{
  const search=(c.req.query('search')??'').trim().slice(0,120),status=c.req.query('status')??'';
- if(status&&!['LOCKED','UNLOCKED'].includes(status))return c.json({error:{message:'Choose a valid unlock status.'}},400);
+ if(status&&!['LOCKED','UNLOCKED','REMOVED'].includes(status))return c.json({error:{message:'Choose a valid unlock status.'}},400);
  const page=Math.max(1,Math.min(1000000,Math.floor(Number(c.req.query('page')))||1)),limit=Math.max(1,Math.min(100,Math.floor(Number(c.req.query('limit')))||25));
- const where=`(?='' OR instr(lower(u.email||' '||u.display_name||' '||p.title||' '||p.locality||' '||p.slug),lower(?))>0) AND (?='' OR (?='LOCKED' AND g.locked_at IS NOT NULL) OR (?='UNLOCKED' AND g.locked_at IS NULL))`;
- const bindings=[search,search,status,status,status];
+ // LOCKED/UNLOCKED cover live listings; REMOVED gathers unlocks on listings customers can no longer open.
+ const where=`(?='' OR instr(lower(u.email||' '||u.display_name||' '||p.title||' '||p.locality||' '||p.slug),lower(?))>0) AND (?='' OR (?='LOCKED' AND g.locked_at IS NOT NULL AND p.state='APPROVED') OR (?='UNLOCKED' AND g.locked_at IS NULL AND p.state='APPROVED') OR (?='REMOVED' AND p.state!='APPROVED'))`;
+ const bindings=[search,search,status,status,status,status];
  const [rows,count]=await Promise.all([
  c.env.DB.prepare(`SELECT g.*,COALESCE(g.last_unlocked_at,g.created_at) unlocked_at,u.display_name user_name,u.email user_email,u.phone user_phone,u.role user_role,
  p.title,p.slug,p.locality,p.property_type,p.price_minor,p.state property_state,p.free_preview,p.credit_cost,p.owner_uid,
@@ -102,7 +136,7 @@ management.get('/v1/manage/listings',async c=>{
   const rows=await c.env.DB.prepare(`SELECT p.*,u.display_name owner_name,u.email owner_email,u.phone owner_phone,(SELECT COUNT(*) FROM property_images i WHERE i.property_id=p.id AND i.status!='DELETED') photo_count FROM properties p JOIN users u ON u.firebase_uid=p.owner_uid WHERE (?='' OR p.state=?) AND (?='' OR instr(lower(p.title||' '||p.locality||' '||u.email),lower(?))>0) ORDER BY p.updated_at DESC LIMIT 200`).bind(state||'',state||'',search,search).all();
   return c.json({data:rows.results});
 });
-management.get('/v1/manage/users',async c=>{const rows=await c.env.DB.prepare(`SELECT firebase_uid,email,display_name,phone,role,status,listing_restricted,created_at,EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='PENDING') deletion_pending,COALESCE((SELECT SUM(remaining) FROM credit_lots l WHERE l.user_uid=u.firebase_uid AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))),0) available_credits,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state='APPROVED') approved_listing_count,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state!='ARCHIVED') listing_count FROM users u WHERE NOT EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='COMPLETE') ORDER BY created_at DESC LIMIT 200`).all();return c.json({data:rows.results})});
+management.get('/v1/manage/users',async c=>{const rows=await c.env.DB.prepare(`SELECT firebase_uid,email,display_name,phone,role,status,listing_restricted,is_main_admin,created_at,EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='PENDING') deletion_pending,COALESCE((SELECT SUM(remaining) FROM credit_lots l WHERE l.user_uid=u.firebase_uid AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))),0) available_credits,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state='APPROVED') approved_listing_count,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state!='ARCHIVED') listing_count FROM users u WHERE NOT EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='COMPLETE') ORDER BY created_at DESC LIMIT 200`).all();return c.json({data:rows.results})});
 management.get('/v1/manage/payments',async c=>{const rows=await c.env.DB.prepare('SELECT p.id,p.amount_minor,p.status,p.provider,p.refunded_minor,p.razorpay_order_id,p.razorpay_payment_id,COALESCE(p.provider_order_id,p.razorpay_order_id) provider_order_id,COALESCE(p.provider_payment_id,p.razorpay_payment_id) provider_payment_id,p.created_at,u.email,COALESCE(p.purchased_name,pl.name) plan_name FROM payments p JOIN users u ON u.firebase_uid=p.user_uid JOIN plans pl ON pl.id=p.plan_id ORDER BY p.created_at DESC LIMIT 200').all();return c.json({data:rows.results})});
 management.post('/v1/manage/payments/reconcile',async c=>{
  const limit=await rateLimit(c,'admin-payment-reconcile',2,60000);if(!limit.allowed)return c.json({error:{message:'Please wait a minute before checking again.'}},429);
@@ -111,6 +145,33 @@ management.post('/v1/manage/payments/reconcile',async c=>{
 });
 management.get('/v1/manage/subscriptions',async c=>{const rows=await c.env.DB.prepare('SELECT s.id,s.starts_at,s.expires_at,s.status,u.email,p.name plan_name FROM subscriptions s JOIN users u ON u.firebase_uid=s.user_uid JOIN plans p ON p.id=s.plan_id ORDER BY s.created_at DESC LIMIT 200').all();return c.json({data:rows.results})});
 management.get('/v1/manage/activity',async c=>{const rows=await c.env.DB.prepare('SELECT a.id,a.action,a.target_type,a.target_id,a.created_at,u.email actor_email FROM audit_logs a LEFT JOIN users u ON u.firebase_uid=a.actor_uid ORDER BY a.created_at DESC LIMIT 100').all();return c.json({data:rows.results})});
+// Photo storage: how many photos are still in D1, and moving them to R2 in small batches.
+management.get('/v1/manage/storage',async c=>{
+ const [d1,r2]=await Promise.all([
+  c.env.DB.prepare('SELECT COUNT(*) n,COALESCE(SUM(length(data)),0) bytes FROM property_image_data').first<{n:number;bytes:number}>(),
+  c.env.DB.prepare("SELECT COUNT(*) n,COALESCE(SUM(bytes),0) bytes FROM property_images WHERE status!='DELETED' AND (staging_key LIKE 'r2/%' OR public_key LIKE 'r2/%')").first<{n:number;bytes:number}>(),
+ ]);
+ // Where the photos come from, so admins can see why the total is higher than what is public.
+ const groups=await c.env.DB.prepare("SELECT CASE p.state WHEN 'APPROVED' THEN 'live' WHEN 'ARCHIVED' THEN 'archived' ELSE 'notPublished' END grp,COUNT(*) n FROM property_images i JOIN properties p ON p.id=i.property_id WHERE i.status!='DELETED' GROUP BY grp").all<{grp:string;n:number}>();
+ const breakdown={live:0,notPublished:0,archived:0} as Record<string,number>;for(const g of groups.results)breakdown[g.grp]=g.n;
+ return c.json({data:{r2Connected:Boolean(c.env.PHOTOS),d1Photos:d1?.n??0,d1Bytes:d1?.bytes??0,r2Photos:r2?.n??0,r2Bytes:r2?.bytes??0,breakdown}});
+});
+management.post('/v1/manage/storage/cleanup',async c=>{
+ if(!c.env.PHOTOS)return c.json({error:{code:'R2_NOT_CONNECTED',message:'R2 photo storage is not connected.'}},409);
+ const result=await cleanupUnusedR2(c);
+ await c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'UNUSED_PHOTOS_REMOVED','storage','photos',?,?)").bind(id(),c.get('user').uid,JSON.stringify(result),now()).run();
+ return c.json({data:result});
+});
+management.post('/v1/manage/storage/migrate-photos',async c=>{
+ if(!c.env.PHOTOS)return c.json({error:{code:'R2_NOT_CONNECTED',message:'R2 photo storage is not connected.'}},409);
+ const body=await c.req.json<{limit?:unknown}>().catch(()=>null);
+ const limit=Number.isInteger(body?.limit)?Math.min(25,Math.max(1,body!.limit as number)):10;
+ const result=await migrateD1Photos(c,limit);
+ const stamp=now();
+ if(result.moved||result.failed)await c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'PHOTOS_MOVED_TO_R2','storage','photos',?,?)").bind(id(),c.get('user').uid,JSON.stringify(result),stamp).run();
+ return c.json({data:result});
+});
+
 management.get('/v1/manage/settings',async c=>{const rows=await c.env.DB.prepare("SELECT key,value_json FROM settings WHERE key NOT IN ('free_owner_contact_limit','intro_validity_days','customer_free_unlocks')").all<{key:string;value_json:string}>();return c.json({data:Object.fromEntries(rows.results.map(r=>[r.key,JSON.parse(r.value_json)]))})});
 management.patch('/v1/manage/settings',async c=>{
   const body=await c.req.json<Record<string,unknown>>().catch(()=>null);if(!body)return c.json({error:{message:'Invalid settings'}},400);
@@ -140,16 +201,18 @@ management.get('/v1/workspace/listings/:id',async c=>{
   const images=await c.env.DB.prepare("SELECT id,status,content_type,width,height,category,free_visible FROM property_images WHERE property_id=? AND status!='DELETED' ORDER BY sort_order,id").bind(row.id).all();return c.json({data:{...row,open_sides:decodeOpenSides(row.open_sides),amenities:decodeAmenities(row.amenities),nearby:decodeNearby(row.nearby),images:images.results}});
 });
 management.get('/v1/workspace/images/:id',async c=>{
-  const user=c.get('user');const row=await c.env.DB.prepare("SELECT d.data,i.content_type,i.staging_key,i.public_key FROM property_images i JOIN properties p ON p.id=i.property_id LEFT JOIN property_image_data d ON d.image_id=i.id WHERE i.id=? AND i.status!='DELETED' AND (p.owner_uid=? OR ?=1)").bind(c.req.param('id'),user.uid,user.role==='ADMIN'?1:0).first<any>();if(!row)return c.json({error:{message:'Photo not found'}},404);
+  const user=c.get('user');const row=await c.env.DB.prepare("SELECT i.content_type,i.staging_key,i.public_key FROM property_images i JOIN properties p ON p.id=i.property_id WHERE i.id=? AND i.status!='DELETED' AND (p.owner_uid=? OR ?=1)").bind(c.req.param('id'),user.uid,user.role==='ADMIN'?1:0).first<any>();if(!row)return c.json({error:{message:'Photo not found'}},404);
   const headers={'content-type':row.content_type,'cache-control':'private, no-store','x-content-type-options':'nosniff'};
-  if(row.data)return privateImageResponse(new Uint8Array(row.data),row.content_type);if(c.env.PHOTOS){const object=await c.env.PHOTOS.get(row.public_key||row.staging_key);if(object)return new Response(object.body,{headers})}return c.json({error:{message:'Photo unavailable'}},404);
+  void headers;const response=await photoResponse(c,{id:c.req.param('id'),content_type:row.content_type},row.public_key||row.staging_key);return response??c.json({error:{message:'Photo unavailable'}},404);
 });
 management.delete('/v1/workspace/listings/:id/images/:imageId',async c=>{
   const user=c.get('user');const row=await c.env.DB.prepare("SELECT id FROM properties WHERE id=? AND owner_uid=? AND state IN ('DRAFT','REJECTED')").bind(c.req.param('id'),user.uid).first();if(!row)return c.json({error:{message:'Save the listing as a draft before changing photos.'}},409);
-  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM property_image_data WHERE image_id IN (SELECT id FROM property_images WHERE id=? AND property_id=?)').bind(c.req.param('imageId'),c.req.param('id')),c.env.DB.prepare("UPDATE property_images SET status='DELETED',updated_at=? WHERE id=? AND property_id=?").bind(now(),c.req.param('imageId'),c.req.param('id'))]);return c.json({data:{removed:true}});
+  const image=await c.env.DB.prepare('SELECT staging_key,public_key FROM property_images WHERE id=? AND property_id=?').bind(c.req.param('imageId'),c.req.param('id')).first<{staging_key:string|null;public_key:string|null}>();
+  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM property_image_data WHERE image_id IN (SELECT id FROM property_images WHERE id=? AND property_id=?)').bind(c.req.param('imageId'),c.req.param('id')),c.env.DB.prepare("UPDATE property_images SET status='DELETED',updated_at=? WHERE id=? AND property_id=?").bind(now(),c.req.param('imageId'),c.req.param('id'))]);
+  if(image)await deleteR2(c,[image.staging_key,image.public_key]);return c.json({data:{removed:true}});
 });
-management.get('/v1/workspace/enquiries',async c=>{const u=c.get('user');const rows=await c.env.DB.prepare('SELECT e.*,p.title,p.slug,cu.display_name customer_name,ou.display_name owner_name FROM enquiries e JOIN properties p ON p.id=e.property_id JOIN users cu ON cu.firebase_uid=e.customer_uid JOIN users ou ON ou.firebase_uid=e.owner_uid WHERE e.customer_uid=? OR e.owner_uid=? ORDER BY e.updated_at DESC LIMIT 100').bind(u.uid,u.uid).all();return c.json({data:rows.results})});
-management.patch('/v1/workspace/enquiries/:id',async c=>{const body=await c.req.json<{status?:string}>();if(!['OPEN','REPLIED','CLOSED'].includes(body.status||''))return c.json({error:{message:'Invalid status'}},400);const result=await c.env.DB.prepare('UPDATE enquiries SET status=?,updated_at=? WHERE id=? AND owner_uid=?').bind(body.status,now(),c.req.param('id'),c.get('user').uid).run();if(!result.meta.changes)return c.json({error:{message:'Enquiry not found'}},404);return c.json({data:{updated:true}})});
+management.get('/v1/workspace/enquiries',async c=>{const u=c.get('user');const rows=await c.env.DB.prepare('SELECT e.*,p.title,p.slug,cu.display_name customer_name,ou.display_name owner_name FROM enquiries e JOIN properties p ON p.id=e.property_id JOIN users cu ON cu.firebase_uid=e.customer_uid JOIN users ou ON ou.firebase_uid=e.owner_uid WHERE ((e.customer_uid=? AND e.customer_deleted_at IS NULL) OR (e.owner_uid=? AND e.owner_deleted_at IS NULL)) ORDER BY e.updated_at DESC LIMIT 100').bind(u.uid,u.uid).all();return c.json({data:rows.results})});
+management.patch('/v1/workspace/enquiries/:id',async c=>{const body=await c.req.json<{status?:string}>();if(!['OPEN','REPLIED','CLOSED'].includes(body.status||''))return c.json({error:{message:'Invalid status'}},400);const result=await c.env.DB.prepare('UPDATE enquiries SET status=?,updated_at=? WHERE id=? AND owner_uid=? AND owner_deleted_at IS NULL').bind(body.status,now(),c.req.param('id'),c.get('user').uid).run();if(!result.meta.changes)return c.json({error:{message:'Enquiry not found'}},404);return c.json({data:{updated:true}})});
 management.get('/v1/workspace/unlocked',async c=>{const rows=await c.env.DB.prepare("SELECT p.id,p.title,p.slug,p.locality,p.property_type,p.price_minor,g.created_at FROM property_unlocks g JOIN properties p ON p.id=g.property_id WHERE g.user_uid=? AND g.locked_at IS NULL AND p.state='APPROVED' ORDER BY g.created_at DESC").bind(c.get('user').uid).all();return c.json({data:rows.results})});
 management.get('/v1/manage/messages',async c=>{const rows=await c.env.DB.prepare('SELECT id,name,email,phone,topic,message,status,retention_hold,created_at FROM contact_messages ORDER BY status=\'HANDLED\',created_at DESC LIMIT 200').all();return c.json({data:rows.results})});
 management.patch('/v1/manage/messages/:id',async c=>{

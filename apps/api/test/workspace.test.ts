@@ -118,13 +118,34 @@ describe('private enquiry conversations',()=>{
     expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',{...body,message:'Different'})).status).toBe(409);
     expect((await request('/v1/workspace/enquiries/thread/messages','customer','POST',body)).status).toBe(409);
   });
-  it.each(['owner','customer'])('permanently removes parent and replies when %s deletes',async uid=>{
+  const list=async(uid:string)=>((await (await request('/v1/workspace/enquiries',uid)).json()) as any).data.map((e:any)=>e.id);
+  it.each([['owner','customer'],['customer','owner']])('deleting hides the conversation only for %s; %s keeps it',async(me,other)=>{
     await seed();
     await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message:'A reply'});
-    expect((await request('/v1/workspace/enquiries/thread',uid,'DELETE')).status).toBe(200);
+    expect((await request('/v1/workspace/enquiries/thread',me,'DELETE')).status).toBe(200);
+    expect(await list(me)).toEqual([]);
+    expect(await list(other)).toEqual(['thread']);
+    expect((await request('/v1/workspace/enquiries/thread/messages',me)).status).toBe(404);
+    expect((await request('/v1/workspace/enquiries/thread',me,'DELETE')).status).toBe(404);
+    const history=await (await request('/v1/workspace/enquiries/thread/messages',other)).json() as any;
+    expect(history.data.messages).toHaveLength(1);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiry_replies').get()?.n).toBe(1);
+  });
+  it('a new reply brings the conversation back for the person who deleted it',async()=>{
+    await seed();
+    await request('/v1/workspace/enquiries/thread','customer','DELETE');
+    expect(await list('customer')).toEqual([]);
+    expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message:'Still available'})).status).toBe(201);
+    expect(await list('customer')).toEqual(['thread']);
+  });
+  it('removes the conversation and replies from the database once both have deleted it',async()=>{
+    await seed();
+    await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message:'A reply'});
+    expect((await request('/v1/workspace/enquiries/thread','owner','DELETE')).status).toBe(200);
+    expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiries').get()?.n).toBe(1);
+    expect((await request('/v1/workspace/enquiries/thread','customer','DELETE')).status).toBe(200);
     expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiries').get()?.n).toBe(0);
     expect(sqlite.prepare('SELECT COUNT(*) n FROM enquiry_replies').get()?.n).toBe(0);
-    expect((await request('/v1/workspace/enquiries/thread/messages','owner','POST',{id:replyId,message:'A reply'})).status).toBe(404);
     expect((await request('/v1/workspace/enquiries/thread/messages','customer')).status).toBe(404);
   });
   it('validates replies, paginates with stable cursors and includes enquiries sent by an owner',async()=>{

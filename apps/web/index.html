@@ -28,6 +28,16 @@
     <script type="application/ld+json">
       {"@context":"https://schema.org","@type":"WebSite","name":"Vilha","url":"https://vilha.in/","potentialAction":{"@type":"SearchAction","target":"https://vilha.in/properties?locality={search_term_string}","query-input":"required name=search_term_string"}}
     </script>
+    <!-- Shown while the app starts: a logo loader instead of the plain-text fallback page. -->
+    <style>
+      .static-page{display:none}
+      .boot-loader{min-height:100vh;min-height:100dvh;display:grid;place-items:center;align-content:center;gap:20px;background:#f5f6fa}
+      .boot-loader img{width:96px;height:auto}
+      .boot-loader span{width:28px;height:28px;border-radius:50%;border:3px solid #d5efeb;border-top-color:#0f766e;animation:boot-spin .8s linear infinite}
+      @keyframes boot-spin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){.boot-loader span{animation-duration:2.4s}}
+    </style>
+    <noscript data-boot><style>.static-page{display:block}.boot-loader{display:none}</style></noscript>
   </head>
   <body>
     <noscript>Vilha needs JavaScript to show property listings. Please enable JavaScript in your browser.</noscript>

@@ -198,20 +198,31 @@ export function Plans() {
   const customerPlans = (plans ?? []).filter((p) => p.audience === 'CUSTOMER');
   const ownerPlans = (plans ?? []).filter((p) => p.audience === 'OWNER');
 
+  // Lowest price per property among paid credit packs (only highlighted when there is a real choice).
+  const paidCredit = customerPlans.filter((p) => p.priceMinor > 0 && (p.creditLimit ?? 0) > 0);
+  const perCredit = (p: Plan) => p.priceMinor / Math.max(1, p.creditLimit ?? 1);
+  // The starter (lowest-priced) pack is never the "best value" pick.
+  const starterId = paidCredit.length ? paidCredit.reduce((low, p) => (p.priceMinor < low.priceMinor ? p : low)).id : '';
+  const valueCandidates = paidCredit.filter((p) => p.id !== starterId);
+  const bestValueId = valueCandidates.length >= 2 ? valueCandidates.reduce((best, p) => (perCredit(p) < perCredit(best) ? p : best)).id : '';
+  const validity = (days: number) => (days === 1 ? '24 hours' : `${days} days`);
+
   const planCard = (plan: Plan) => {
     const isFree = plan.priceMinor === 0;
     const isOwnerPlan = plan.audience === 'OWNER';
+    const best = plan.id === bestValueId;
     const features = isFree
       ? [`FREE properties use no credits`, 'Save properties to your shortlist', 'List your own property free']
       : isOwnerPlan
         ? [`${plan.listingAllowance} more active listings`, 'Same review and publishing', `Valid for ${plan.durationDays} days, no auto-renew`]
-        : [`${plan.creditLimit} property credits`, 'Unlock individual properties', 'Photos and contact details for each unlocked property', `Unused credits valid for ${plan.durationDays*24} hours from payment`, 'No repeat charge while access is unlocked'];
+        : [`Unlock ${plan.creditLimit} ${plan.creditLimit === 1 ? 'property' : 'properties'}`, 'Full details, all photos and owner contact', `Credits valid for ${validity(plan.durationDays)}`, 'Unlocked properties stay unlocked'];
     return (
-      <section key={plan.id} className="relative flex flex-col rounded-[22px] border border-line bg-white p-6">
-
+      <section key={plan.id} className={`relative flex w-full flex-col rounded-[22px] border bg-white p-6 sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:w-[calc(20%-16px)] ${best ? 'border-brand shadow-[var(--shadow-card)] ring-2 ring-brand/30' : 'border-line'}`}>
+        {best && <span className="absolute -top-3 left-6 rounded-full bg-brand-strong px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Best value</span>}
         <h3 className="text-lg font-bold">{plan.name}</h3>
         <p className="mt-4 text-[2.2rem] font-extrabold leading-none tracking-tight">{isFree ? 'Free' : money(plan.priceMinor)}</p>
-        <p className="mt-2 text-sm text-muted">{isFree ? 'Included with every account' : `${plan.durationDays*24} hours - taxes included`}</p>
+        <p className="mt-2 text-sm text-muted">{isFree ? 'Included with every account' : isOwnerPlan ? `Valid for ${plan.durationDays} days · taxes included` : `${plan.creditLimit} credits · taxes included`}</p>
+        {!isFree && !isOwnerPlan && (plan.creditLimit ?? 0) > 0 && <p className="mt-3 inline-flex w-fit rounded-lg bg-brand-soft px-2.5 py-1 text-[13px] font-semibold text-brand-strong">{money(Math.round(perCredit(plan)))} per property</p>}
         {plan.description && isOwnerPlan && !isFree && <p className="mt-3 text-sm text-muted">{plan.description}</p>}
         <ul className="mt-6 flex-1 space-y-3 text-[15px]">
           {features.map((feature) => <li key={feature} className="flex gap-2.5"><Check className="mt-0.5 size-[18px] shrink-0 text-brand-strong" />{feature}</li>)}
@@ -219,8 +230,8 @@ export function Plans() {
         {isFree ? (
           user ? <Link to="/properties?free=true" className="btn btn-outline mt-7">See free properties</Link> : <Link to="/register" className="btn btn-outline mt-7">Create free account</Link>
         ) : (
-          <button type="button" className="btn btn-primary mt-7" disabled={Boolean(busy) || status.kind === 'waiting' || !paymentsEnabled} onClick={() => buy(plan)}>
-            {busy === plan.id && <span className="spinner" />}{!paymentsEnabled ? 'Purchases currently unavailable' : user ? `Get ${plan.name}` : 'Sign in to buy'}
+          <button type="button" className="btn btn-primary mt-7 h-auto min-h-11 whitespace-normal text-center" disabled={Boolean(busy) || status.kind === 'waiting' || !paymentsEnabled} onClick={() => buy(plan)}>
+            {busy === plan.id && <span className="spinner" />}{!paymentsEnabled ? 'Not available yet' : user ? `Get ${plan.name}` : 'Sign in to buy'}
           </button>
         )}
       </section>
@@ -262,13 +273,13 @@ export function Plans() {
         {error ? <div className="rounded-3xl border border-line bg-white"><ErrorState message={error} onRetry={load} /></div> : !plans || waitingForAccess ? <CardSkeletonGrid count={3} /> : (
           <>
             <h2 className="sr-only">Plans for buyers and tenants</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">{customerPlans.map(planCard)}</div>
+            <div className="flex flex-wrap justify-center gap-5 pt-3">{customerPlans.map(planCard)}</div>
             {ownerPlans.length > 0 && (
               <section className="mt-14">
                 <p className="eyebrow"><Building2 />For property owners</p>
                 <h2 className="mt-2 text-2xl font-extrabold">Need more listings?</h2>
                 <p className="mt-1 text-muted">Owner plans add extra active listings on top of your free allowance.</p>
-                <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{ownerPlans.map(planCard)}</div>
+                <div className="mt-6 flex flex-wrap justify-center gap-5 pt-3">{ownerPlans.map(planCard)}</div>
               </section>
             )}
           </>

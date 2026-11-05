@@ -44,16 +44,37 @@ export function DataTable<T>({ rows, columns, rowKey, label, statusColumn }: {
         )}
       </div>
       {filtered.length ? (
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead><tr>{columns.map((column) => <th key={column.label} scope="col">{column.label}</th>)}</tr></thead>
-            <tbody>
-              {filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((row) => (
-                <tr key={rowKey(row)}>{columns.map((column) => <td key={column.label} className={column.className}>{column.render ? column.render(row) : column.value(row)}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          {/* Phones: one card per record, so nothing hides off the right edge. */}
+          <ul className="space-y-3 md:hidden">
+            {filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((row) => {
+              const [first, ...rest] = columns;
+              return (
+                <li key={rowKey(row)} className="data-card rounded-2xl border border-line bg-white p-4">
+                  <div>{first!.render ? first!.render(row) : <strong>{first!.value(row)}</strong>}</div>
+                  <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 border-t border-line pt-3 text-sm">
+                    {rest.map((column) => column.value(row) || column.render ? (
+                      <div key={column.label} className="contents">
+                        <dt className="font-semibold text-muted">{column.label}</dt>
+                        <dd className="min-w-0 break-words">{column.render ? column.render(row) : column.value(row)}</dd>
+                      </div>
+                    ) : null)}
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="table-scroll hidden md:block">
+            <table className="data-table">
+              <thead><tr>{columns.map((column) => <th key={column.label} scope="col">{column.label}</th>)}</tr></thead>
+              <tbody>
+                {filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((row) => (
+                  <tr key={rowKey(row)}>{columns.map((column) => <td key={column.label} className={column.className}>{column.render ? column.render(row) : column.value(row)}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <div className="rounded-2xl border border-line bg-white">
           <EmptyState title={rows.length ? 'No matching records' : 'Nothing here yet'}>{rows.length ? 'Try a different search or status.' : 'Records will appear here as people use Vilha.'}</EmptyState>

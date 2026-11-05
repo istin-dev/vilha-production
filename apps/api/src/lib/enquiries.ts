@@ -8,7 +8,7 @@ const missing = { error: { message: 'This conversation was deleted or is not ava
 // Authentication is applied by the workspace router before these handlers.
 enquiries.use('/v1/workspace/enquiries/:id/*', async (c, next) => {
   const uid = c.get('user').uid;
-  const row = await c.env.DB.prepare('SELECT id FROM enquiries WHERE id=? AND (customer_uid=? OR owner_uid=?)')
+  const row = await c.env.DB.prepare('SELECT id FROM enquiries WHERE id=? AND ((customer_uid=? AND customer_deleted_at IS NULL) OR (owner_uid=? AND owner_deleted_at IS NULL))')
     .bind(c.req.param('id'), uid, uid).first();
   if (!row) return c.json(missing, 404);
   await next();
@@ -45,15 +45,21 @@ enquiries.post('/v1/workspace/enquiries/:id/messages', requireVerifiedEmail, asy
     .bind(body.id,uid,message,stamp,thread,uid,uid).run();
   const saved=await c.env.DB.prepare('SELECT id,enquiry_id,sender_uid,message FROM enquiry_replies WHERE id=?').bind(body.id).first<any>();
   if(!saved)return c.json(missing,404);
+  // A new message brings the conversation back for anyone who had deleted it.
+  await c.env.DB.prepare('UPDATE enquiries SET customer_deleted_at=NULL,owner_deleted_at=NULL WHERE id=? AND (customer_deleted_at IS NOT NULL OR owner_deleted_at IS NOT NULL)').bind(thread).run();
   if(saved.enquiry_id!==thread||saved.sender_uid!==uid||saved.message!==message)
     return c.json({error:{message:'This message reference has already been used. Start a new reply.'}},409);
   return c.json({data:{sent:true,id:saved.id}},201);
 });
 
+// Delete for me: hides the conversation for this participant only. The other person keeps
+// their copy; once both have deleted it, the conversation and its replies are removed.
 enquiries.delete('/v1/workspace/enquiries/:id',async c=>{
-  const uid=c.get('user').uid;
-  const result=await c.env.DB.prepare('DELETE FROM enquiries WHERE id=? AND (customer_uid=? OR owner_uid=?)')
-    .bind(c.req.param('id'),uid,uid).run();
-  if(!result.meta.changes)return c.json(missing,404);
+  const uid=c.get('user').uid,id=c.req.param('id'),stamp=now();
+  const [result]=await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE enquiries SET customer_deleted_at=CASE WHEN customer_uid=? THEN ? ELSE customer_deleted_at END,owner_deleted_at=CASE WHEN owner_uid=? THEN ? ELSE owner_deleted_at END WHERE id=? AND ((customer_uid=? AND customer_deleted_at IS NULL) OR (owner_uid=? AND owner_deleted_at IS NULL))').bind(uid,stamp,uid,stamp,id,uid,uid),
+    c.env.DB.prepare('DELETE FROM enquiries WHERE id=? AND customer_deleted_at IS NOT NULL AND owner_deleted_at IS NOT NULL').bind(id),
+  ]);
+  if(!result!.meta.changes)return c.json(missing,404);
   return c.json({data:{deleted:true}});
 });

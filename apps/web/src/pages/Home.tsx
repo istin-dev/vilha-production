@@ -73,7 +73,8 @@ export function Home() {
             Buy or rent a house, or buy land in {district}. Talk to owners directly — no brokers, no brokerage.
           </p>
 
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75">Vilha is a property classifieds and information platform. Credit packs provide access to individual property details, photos and advertiser contacts. Property sale amounts, rent and deposits are not paid to Vilha.</p>
+          {/* Payment-provider disclosure: hidden on phones for a clean hero; still on tablet/desktop, Plans, About and Terms. */}
+          <p className="mt-3 hidden max-w-xl text-sm leading-relaxed text-white/75 sm:block">Unlock property details and owner contacts with credits. Sale and rent payments are made directly to owners, not to Vilha.</p>
 
           <form onSubmit={submit} className="mt-8 max-w-4xl rounded-3xl bg-white p-4 shadow-[var(--shadow-pop)] sm:p-6" role="search" aria-label="Find a property">
             <fieldset>

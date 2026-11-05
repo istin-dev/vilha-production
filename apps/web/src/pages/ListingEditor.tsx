@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { PrivateImage } from '../components/PrivateImage';
-import { ConfirmDialog, Notice, PageLoader, TrustNotice } from '../components/ui';
+import { ConfirmDialog, Modal, Notice, PageLoader, TrustNotice } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { AMENITIES, area, availableLabel, depositLabel, distanceLabel, facingLabel, floorLabel, FURNISHING_OPTIONS, HOUSE_FACINGS, money, moneyShort, NEARBY_PLACES, NOT_SPECIFIED, OPEN_SIDES, openSidesCountLabel, openSidesLabel, PARKING_OPTIONS, parkingLabel, petsLabel, PROPERTY_AGES, propertyAgeLabel, SQFT_PER_ACRE, SQFT_PER_CENT, TENANT_PREFERENCES, tenantLabel, typeLabel } from '../lib/format';
 import { useConfig, usePageMeta } from '../lib/hooks';
@@ -96,6 +96,7 @@ export function ListingEditor() {
   const [consent, setConsent] = useState(false);
   const [removePhoto, setRemovePhoto] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [localities, setLocalities] = useState<string[]>([]);
 
   useEffect(() => { photosRef.current = photos; }, [photos]);
@@ -297,7 +298,7 @@ export function ListingEditor() {
         await api(`/v1/owner/properties/${id}`, { method: 'PUT', body: JSON.stringify(payload(true)) }, await token());
         storageRemove(draftKey);
         await refresh();
-        navigate('/dashboard?tab=listings', { replace: true });
+        setSubmitted(true);
         return;
       }
       await refresh();
@@ -729,6 +730,33 @@ export function ListingEditor() {
         </aside>
       </div>
 
+      {submitted && (
+        <Modal
+          title={editId ? 'Changes submitted!' : 'Your listing is submitted! 🎉'}
+          description="Thank you. Here is what happens next."
+          onClose={() => navigate('/dashboard?tab=listings', { replace: true })}
+          footer={(
+            <>
+              {!editId && <button type="button" className="btn btn-ghost" onClick={() => window.location.assign('/list-property')}>List another property</button>}
+              <button type="button" className="btn btn-primary" onClick={() => navigate('/dashboard?tab=listings', { replace: true })}>Go to My listings</button>
+            </>
+          )}
+        >
+          <ol className="space-y-3">
+            {[
+              ['We review it', 'The Vilha team checks your details and photos, usually within 1–2 working days.'],
+              ['Track the status', 'See “In review”, “Published” or “Needs changes” in Dashboard → My listings.'],
+              ['Buyers contact you', `Once published, interested buyers and tenants call or WhatsApp you${form.phone ? ` on +91 ${form.phone}` : ''}.`],
+            ].map(([title, text], index) => (
+              <li key={title} className="flex gap-3 rounded-xl bg-canvas p-3.5">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-strong text-sm font-bold text-white">{index + 1}</span>
+                <span><span className="block font-bold text-ink">{title}</span><span className="text-sm text-muted">{text}</span></span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 text-sm text-muted">If we need changes, you’ll see a note on the listing. Fix it and tap Submit again.</p>
+        </Modal>
+      )}
       {removePhoto && (
         <ConfirmDialog title="Remove this photo?" description="The photo will be deleted from this listing." confirmLabel="Remove photo" onClose={() => setRemovePhoto(null)} onConfirm={() => deleteSaved(removePhoto)} />
       )}

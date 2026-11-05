@@ -1,5 +1,5 @@
 import { AccessImage } from './AccessImage';
-import { Bath, BedDouble, Building2, Check, Gift, GitCompareArrows, Heart, MapPin, Ruler } from 'lucide-react';
+import { Bath, BedDouble, Building2, Check, Gift, Star, GitCompareArrows, Heart, MapPin, Ruler } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { area, moneyShort, purposeLabel, typeLabel } from '../lib/format';
@@ -62,6 +62,8 @@ export function PropertyCard({ property, onUnsave }: Props) {
           )}
           <div className="absolute left-3 top-3 flex gap-2">
             <span className="badge badge-glass">{purposeLabel(property.purpose)}</span>
+            {property.isFeatured && <span className="badge bg-[#f5b301] text-ink shadow-sm"><Star />Featured</span>}
+            {property.isPromoted && <span className="badge bg-ink text-white shadow-sm">Promoted</span>}
             {showFree && <span className="badge bg-success text-white shadow-sm"><Gift />FREE</span>}
           </div>
         </div>

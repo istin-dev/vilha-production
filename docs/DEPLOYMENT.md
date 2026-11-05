@@ -104,7 +104,7 @@ Use invitations, not shared passwords: GitHub repository collaborator/admin; Clo
 4. Set Worker secrets separately for staging and production: `FIREBASE_PROJECT_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`, and temporarily `ADMIN_BOOTSTRAP_TOKEN`.
 5. Build the frontend with production `VITE_*` values and deploy `apps/web/dist` to Pages.
 6. Deploy Worker with `npx wrangler deploy --env production --config apps/api/wrangler.toml`.
-7. Connect the apex domain to Pages, `api.<domain>` to the Worker, and `images.<domain>` to the R2 public delivery path. Preserve MX, TXT and unrelated DNS records. Disable `r2.dev`.
+7. Connect the apex domain to Pages and (optionally) `api.<domain>` to the Worker. Preserve MX, TXT and unrelated DNS records. Keep the R2 bucket private: no custom domain and `r2.dev` disabled. Photos are served only through the Worker's `/v1/images/*` route, which enforces unlocks and admin locks; a public bucket domain would bypass those checks.
 8. Add final domains in Firebase Authorized Domains and configure the Razorpay webhook URL. Start in Razorpay test mode. Live keys require explicit client confirmation.
 
 ## First admin
@@ -275,3 +275,24 @@ Before/after production counts match: 31 properties, 82 photos, 22 payments, 7 u
 ### 21 October 2026 - Enable Cashfree production checkout
 
 Merchant confirmed vilha.in domain approval and supplied the saved 2026-01-01 webhook endpoint list. Enabled only production PAYMENT_CHECKOUT_ENABLED=true in tracked Wrangler configuration and deployed Worker 6e8b05fd-2dd6-48d0-874f-fcfdcd4f1a3b using --keep-vars. Staging/development remain disabled. Live config confirms CASHFREE, production and paymentsEnabled=true; unauthenticated order creation remains rejected. All 17 Cashfree tests passed. No real order or charge was created during activation verification. A customer-operated INR49 purchase is the next end-to-end check; actual provider checkout, signed success delivery and real credit activation remain unverified. Duplicate NOTIFY_URL and explicit endpoint events are handled idempotently. Refund event subscription was unavailable in the merchant UI and is not claimed configured. Existing balances/listings were not changed. Merchant will replace the exposed dashboard credential later; no credential value is included in source.
+
+- 3 Nov 2026: main admin. D1 bookmark before migration 0026: `00000a7d-00000000-00005118-f4c995d6d189bdcc49c43e2e16826a27`. Worker `544ff20a-c348-4c18-bfdb-4a145a29181d`, Pages `fb43e20f`. Main admin set to vilha.in.official@gmail.com. Also: demo page redesign, plans layout, dialog centring, My plan crash fix, account security tidy-up (Pages `6eee4788`).
+
+- 3 Nov 2026: enquiries "delete for me". D1 bookmark before migration 0027: `00000a80-00000000-00005118-444460413b05d691843c130173123aad`. Worker `b0fefcfc-04b7-41b1-94d0-e8e7cd499b07`, Pages `0b5d9a55`. Deleting hides a conversation for that participant only; a new reply restores it; when both delete, the enquiry and replies are removed.
+
+- 3 Nov 2026 (mobile UX): logo boot loader replaces the plain-text fallback flash (text kept for no-JS readers); policy pages get In short / Contents / contact card; footer tidied (2 columns on phones); demo step bar is sticky with swipe and arrow keys; signed-in phones get a bottom tab bar and a one-time welcome guide (not for admins). Pages `c4925ae5`.
+
+- 3 Nov 2026: owner referral & rewards (docs/REFERRALS.md). D1 bookmark before migration 0028: `00000a8a-00000000-00005118-4221a4333ea3b0a88a862c82ec0afe21`. Worker `d2d0a73c-34b0-49fe-8f3d-26f93b43dfc3`, Pages `2edca744`.
+
+- 3 Nov 2026: Refer & Earn opened to all signed-in members (was owners/admins only) and added to the account menu. Pages + Worker redeployed.
+
+- 3 Nov 2026: photos to R2. Production Worker binds PHOTOS to the private bucket `vilha-bucket` (r2.dev public URL disabled). New uploads are stored in R2 as `r2/<owner>/<property>/<image>.<ext>` and published in place; legacy D1 photos (`d1/<id>`) keep working until moved with Admin → Settings → Photo storage (copies, verifies size in R2, then deletes the D1 copy; strips legacy metadata, closing S-09 for stored photos; audited as PHOTOS_MOVED_TO_R2). Photo/listing deletion also removes R2 objects. Retired unused /v1/admin/overview and /v1/admin/properties/pending (audit F-07). Worker `2b708993-eb22-423d-899b-de17243451c5`, Pages `155c164f`. Staging has no bucket and keeps using D1.
+
+- 3 Nov 2026: listing-submitted pop-up; Admin → Messages Reply by email / WhatsApp; Photo storage breakdown and "Remove unused files from R2" (audited UNUSED_PHOTOS_REMOVED). Worker `0ab8c995-031f-4ce5-ad0f-a427e0b084b3`, Pages `4983b552`.
+
+- 3 Nov 2026: public read rate limit (Cloudflare Workers rate-limit binding PUBLIC_LIMITER, 600 GET/min per IP, 429 RATE_LIMITED with Retry-After). Worker `fde3d15d-bd52-4675-88e4-69180d2de65e`.
+
+
+- 4 Nov 2026: security audit fixes (audit run-1). Photo storage ceilings (max_owner_upload_bytes, max_total_upload_bytes) now apply to R2 uploads, checked from property_images.bytes before storing (OWNER_STORAGE_LIMIT / TOTAL_STORAGE_LIMIT, 409). Admin reward cancel rebuilds featured_until/promoted_until from the rewards still REDEEMED, fixing stacked rewards and the redeem/cancel race. Provisioning step 7 now says to keep the R2 bucket private (confirmed: no custom domain, r2.dev disabled). D1 bookmark before release `00000b5e-00000000-00005119-8c401db338ce57d8511afefd9f51499d`. Worker `3cf4762c-51fe-49d8-9b90-ec08daec7d90`.
+
+- 4 Nov 2026: business address on the website changed to "6 Kesavan Street, Near LIC, Villupuram, Villupuram District, Tamil Nadu 605602, India" at the client's request (apps/web/src/lib/policies.ts; Contact, About, Privacy, Terms, Refund and Delivery pages). The Cashfree merchant record still holds the old address and must be updated by the client. Pages `dac98f09`.

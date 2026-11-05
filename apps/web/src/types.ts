@@ -47,6 +47,9 @@ export type Property = LandDetails & {
   locked?: boolean;
   /** Part of the free-to-view set (the same for every account). */
   isFree?: boolean;
+  /** Promotion from a referral reward (shown first in search with a badge). */
+  isFeatured?: boolean;
+  isPromoted?: boolean;
   isFavourite?: boolean;
   isOwner?: boolean;
   ownerName?: string;
@@ -55,7 +58,9 @@ export type Property = LandDetails & {
 
 export type SearchResult = { items: Property[]; total: number; page: number; limit: number; district: string };
 
-export type UserProfile = { uid: string; name: string; email: string; role: Role; phone?: string; listingRestricted?: boolean; emailVerified?:boolean; mfaAuthenticated?:boolean; adminMfaRequired?:boolean; adminRecentAuth?:boolean };
+export type UserProfile = {
+  /** The one administrator who can make or remove other admins. */
+  isMainAdmin?: boolean; uid: string; name: string; email: string; role: Role; phone?: string; listingRestricted?: boolean; emailVerified?:boolean; mfaAuthenticated?:boolean; adminMfaRequired?:boolean; adminRecentAuth?:boolean };
 
 export type SiteConfig = {
   district: string;

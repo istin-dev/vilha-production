@@ -1,12 +1,15 @@
 import {Notice} from './ui';
 import { NavigationScroll } from './NavigationScroll';
-import { Building2, ChevronDown, Eye, Heart, LayoutDashboard, LogOut, Mail, Menu, Plus, ShieldCheck, Ticket, UserRound, X } from 'lucide-react';
+import { Building2, ChevronDown, Eye, Gift, Heart, LayoutDashboard, LogOut, Mail, Menu, Plus, ShieldCheck, Ticket, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { useConfig } from '../lib/hooks';
 import { Brand } from './Brand';
 import { CompareBar } from './CompareBar';
+import { MobileTabBar, useMobileTabBar } from './MobileTabBar';
+import { WelcomeSheet } from './WelcomeSheet';
+import { captureReferral, claimReferral } from '../lib/referral';
 
 // Plain-language navigation: each link is one complete intention.
 const navLinks = [
@@ -66,6 +69,7 @@ function AccountMenu() {
             <MenuLink to="/dashboard" icon={LayoutDashboard} label="Dashboard" />
             <MenuLink to="/dashboard?tab=unlocked" icon={Eye} label="Unlocked properties" />
             <MenuLink to="/dashboard?tab=saved" icon={Heart} label="Saved properties" />
+            <MenuLink to="/dashboard?tab=refer" icon={Gift} label="Refer & Earn" />
             {isOwner && <MenuLink to="/dashboard?tab=listings" icon={Building2} label="My listings" />}
             <MenuLink to="/dashboard?tab=enquiries" icon={Mail} label="Enquiries" />
             <MenuLink to="/dashboard?tab=access" icon={Ticket} label="My plan" />
@@ -143,6 +147,7 @@ function Header() {
               <>
                 <Link to="/dashboard" className="rounded-2xl px-4 py-3 font-semibold text-ink hover:bg-canvas">Dashboard</Link>
                 <Link to="/dashboard?tab=saved" className="rounded-2xl px-4 py-3 font-semibold text-ink hover:bg-canvas">Saved properties</Link>
+                <Link to="/dashboard?tab=refer" className="rounded-2xl px-4 py-3 font-semibold text-ink hover:bg-canvas">Refer & Earn</Link>
                 <Link to="/dashboard?tab=access" className="rounded-2xl px-4 py-3 font-semibold text-ink hover:bg-canvas">My plan</Link>
                 {profile?.role === 'ADMIN' && <Link to="/admin" className="rounded-2xl px-4 py-3 font-semibold text-ink hover:bg-canvas">Admin console</Link>}
                 <button type="button" className="rounded-2xl px-4 py-3 text-left font-semibold text-danger hover:bg-danger-soft" onClick={async () => { await logout(); navigate('/'); }}>Sign out</button>
@@ -167,8 +172,8 @@ function Footer() {
   return (
     <footer className="mt-auto bg-ink text-white/75">
       <div className="container-x py-14">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div className="col-span-2 md:col-span-1">
             <Link to="/" aria-label="Vilha home"><Brand inverse tagline /></Link>
             <p className="mt-5 max-w-sm text-[15px] leading-relaxed">
               Houses for sale and rent, and land for sale across {district} district, listed directly by owners. No brokers in between.
@@ -179,16 +184,18 @@ function Footer() {
             ['/properties?purpose=RENT&type=House', 'Houses for rent'],
             ['/properties?purpose=SALE&type=Plot', 'Land for sale'],
             ['/properties?free=true', 'Free to view'],
+            ['/compare', 'Compare properties'],
+            ['/demo', 'How Vilha works'],
           ]} />
           <FooterColumn title="Owners" links={[
             ['/list-property', 'List your property'],
             ['/dashboard?tab=listings', 'Manage listings'],
-            ['/plans', 'Access plans'],
-            ['/contact', 'Help & support'],
+            ['/demo?guide=list', 'How to list (guide)'],
+            ['/plans', 'Credit plans & prices'],
           ]} />
           <FooterColumn title="Company" links={[
             ['/about', 'About Vilha'],
-            ['/contact', 'Contact us'],
+            ['/contact', 'Help & contact'],
             ['/contact#grievance', 'Grievance & complaints'],
             ['/privacy', 'Privacy policy'],
             ['/terms', 'Terms of use'],
@@ -217,8 +224,13 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
 }
 
 export function Layout() {
-  const {profile,user,refreshAccess}=useAuth();
+  const {profile,user,refreshAccess,token}=useAuth();
   const location = useLocation();
+  // Invite links (?ref=CODE) are remembered, then linked to the new account after sign-up.
+  useEffect(()=>{captureReferral(location.search);},[location.search]);
+  useEffect(()=>{if(user&&profile)void claimReferral(token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[user?.uid,Boolean(profile)]);
   const refreshBalance=useRef(refreshAccess);refreshBalance.current=refreshAccess;
   useEffect(()=>{if(user)void refreshBalance.current();},[location.key,user?.uid]);
   useEffect(()=>{
@@ -226,8 +238,9 @@ export function Layout() {
     window.addEventListener('pageshow',resume);return()=>window.removeEventListener('pageshow',resume);
   },[user?.uid]);
   const isWorkspace = workspacePaths.some((path) => location.pathname.startsWith(path));
+  const tabBar = useMobileTabBar();
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className={`flex min-h-dvh flex-col ${tabBar ? 'pb-[calc(60px+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
       <a href="#main" className="skip-link sr-only-focusable">Skip to content</a>
       <Header />
       {location.pathname!=='/account-security'&&(profile?.emailVerified===false||profile?.adminMfaRequired&&!profile.mfaAuthenticated)&&<div className="container-x py-3"><Notice tone="warning">{profile.emailVerified===false?'Verify your email to list properties, unlock contacts and purchase credits.':'Complete administrator two-step verification.'} <Link className="link" to="/account-security">Open Account security</Link></Notice></div>}
@@ -236,6 +249,8 @@ export function Layout() {
       </main>
       {!isWorkspace && <Footer />}
       <CompareBar />
+      <MobileTabBar />
+      <WelcomeSheet />
       <NavigationScroll />
     </div>
   );

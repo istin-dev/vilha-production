@@ -23,7 +23,10 @@ database_name = "vilha-development"
 database_id = "75f41fb8-2585-4e40-90ca-9d70f5213dfd"
 migrations_dir = "../../migrations"
 
-# R2 PHOTOS binding is intentionally deferred until the client-owned account is ready.
+# Property photos. Local dev uses a simulated bucket; production uses the private vilha-bucket.
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "vilha-photos-dev"
 
 [durable_objects]
 bindings = [{ name = "RATE_LIMITER", class_name = "RateLimiter" }]
@@ -62,3 +65,13 @@ migrations_dir = "../../migrations"
 [[env.production.durable_objects.bindings]]
 name = "RATE_LIMITER"
 class_name = "RateLimiter"
+
+[[env.production.r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "vilha-bucket"
+
+# Public read limit: 600 GET requests per minute per network (see the /v1/* middleware).
+[[env.production.ratelimits]]
+name = "PUBLIC_LIMITER"
+namespace_id = "1001"
+simple = { limit = 600, period = 60 }

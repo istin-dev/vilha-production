@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vilha Brochure</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@page { size: A4; margin: 0; }
+:root {
+  --ink:#150f3b; --ink2:#2a2266; --brand:#0e9384; --brand2:#0a6e63; --brandsoft:#e3f6f3;
+  --sky:#2690d0; --mint:#2dd4bf; --sand:#f6f2eb; --canvas:#f6f7fb; --line:#e4e6ef;
+  --text:#17152e; --muted:#555a72; --gold:#f2b544;
+  --grad:linear-gradient(120deg,#2dd4bf 0%,#2690d0 100%);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { background:#fff; }
+body { font-family:'Plus Jakarta Sans',sans-serif; color:var(--text); font-size:10pt; line-height:1.45; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page { width:210mm; height:297mm; position:relative; overflow:hidden; page-break-after:always; break-after:page; background:#fff; }
+.page:last-child { page-break-after:auto; break-after:auto; }
+h1,h2,h3 { color:var(--ink); letter-spacing:-.02em; line-height:1.1; font-weight:800; }
+h2 { font-size:25pt; }
+h3 { font-size:12pt; font-weight:750; }
+.eyebrow { font-size:8pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--brand); }
+.lead { font-size:11pt; color:var(--muted); }
+.ic svg { width:100%; height:100%; display:block; }
+.ic { display:inline-block; width:5mm; height:5mm; flex:none; }
+.gradtext { background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.pad { padding:16mm 15mm 0; }
+
+/* shared page furniture */
+.folio { position:absolute; left:15mm; right:15mm; bottom:8mm; display:flex; justify-content:space-between; align-items:center; font-size:7.5pt; color:var(--muted); font-weight:600; }
+.folio .brandmark { display:flex; align-items:center; gap:2mm; color:var(--ink); font-weight:800; letter-spacing:.08em; }
+.folio .brandmark img { height:4.2mm; }
+.folio.light { color:rgba(255,255,255,.7); } .folio.light .brandmark { color:#fff; }
+.tag { display:inline-flex; align-items:center; gap:1.6mm; padding:1.4mm 3.2mm; border-radius:20mm; font-size:8pt; font-weight:700; }
+
+/* ---------- PAGE 1 : COVER ---------- */
+.cover { background:var(--ink); color:#fff; }
+.cover .photo { position:absolute; inset:0 0 auto 0; height:190mm; background:url(img/cover.jpg) center 40%/cover; }
+.cover .photo::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(21,15,59,.85) 0%,rgba(21,15,59,.35) 18%,rgba(21,15,59,0) 32%,rgba(21,15,59,0) 55%,var(--ink) 100%); }
+.cover .logo { position:absolute; top:13mm; left:15mm; display:flex; align-items:center; gap:3.5mm; z-index:2; }
+.cover .logo img { height:13mm; }
+.cover .logo b { display:block; font-size:21pt; letter-spacing:.06em; font-weight:800; line-height:1; }
+.cover .logo small { display:block; font-size:7.5pt; letter-spacing:.24em; color:#a5f0e4; text-shadow:0 .3mm 1.5mm rgba(0,0,0,.5); font-weight:700; margin-top:1.2mm; }
+.cover .web { position:absolute; top:15mm; right:15mm; z-index:2; background:rgba(255,255,255,.14); border:.3mm solid rgba(255,255,255,.35); color:#fff; backdrop-filter:blur(4px); }
+.cover .body { position:absolute; left:15mm; right:15mm; top:158mm; z-index:2; }
+.cover h1 { color:#fff; font-size:40pt; line-height:1.02; letter-spacing:-.035em; }
+.cover .sub { margin-top:5mm; font-size:13pt; color:rgba(255,255,255,.82); max-width:150mm; }
+.cover .types { margin-top:8mm; display:grid; grid-template-columns:repeat(3,1fr); gap:4mm; }
+.cover .type { background:rgba(255,255,255,.07); border:.3mm solid rgba(255,255,255,.16); border-radius:4mm; padding:4mm; display:flex; gap:3mm; align-items:center; }
+.cover .type .ic { width:9mm; height:9mm; padding:1.8mm; border-radius:2.5mm; background:var(--grad); color:#fff; }
+.cover .type b { display:block; font-size:10.5pt; }
+.cover .type span { font-size:8pt; color:rgba(255,255,255,.65); }
+.cover .promise { position:absolute; left:15mm; right:15mm; bottom:17mm; display:flex; justify-content:space-between; align-items:center; border-top:.3mm solid rgba(255,255,255,.18); padding-top:6mm; }
+.cover .promise ul { list-style:none; display:flex; gap:6mm; }
+.cover .promise li { display:flex; align-items:center; gap:1.8mm; font-weight:700; font-size:9.5pt; }
+.cover .promise li .ic { color:var(--mint); width:4.5mm; height:4.5mm; }
+.cover .promise .url { font-size:17pt; font-weight:800; letter-spacing:-.01em; }
+
+/* ---------- PAGE 2 : ABOUT ---------- */
+.about .intro { display:grid; grid-template-columns:1.25fr 1fr; gap:9mm; align-items:end; }
+.about .intro p { margin-top:4mm; }
+.about .quote { background:var(--sand); border-radius:4mm; padding:5mm 5.5mm; font-size:10pt; color:var(--ink); font-weight:600; border-left:1.2mm solid var(--brand); }
+.services { margin-top:9mm; display:grid; grid-template-columns:repeat(3,1fr); gap:4.5mm; }
+.svc { border-radius:4mm; overflow:hidden; background:#fff; border:.3mm solid var(--line); box-shadow:0 1.2mm 4mm rgba(21,15,59,.07); }
+.svc .img { height:50mm; background-size:cover; background-position:center; position:relative; }
+.svc .img .tag { position:absolute; left:3mm; top:3mm; background:#fff; color:var(--ink); }
+.svc .txt { padding:4mm 4.5mm 5mm; }
+.svc h3 { display:flex; align-items:center; gap:2mm; }
+.svc h3 .ic { color:var(--brand); }
+.svc p { margin-top:1.8mm; font-size:8.6pt; color:var(--muted); }
+.why { margin-top:12mm; }
+.why .grid { margin-top:6mm; display:grid; grid-template-columns:repeat(3,1fr); gap:7mm 6mm; }
+.why .item { display:flex; gap:3mm; }
+.why .item .ic { width:10mm; height:10mm; padding:2.4mm; border-radius:3mm; background:var(--brandsoft); color:var(--brand2); }
+.why .item b { display:block; color:var(--ink); font-size:9.8pt; }
+.why .item span { font-size:8.3pt; color:var(--muted); line-height:1.4; display:block; margin-top:.6mm; }
+.stats { position:absolute; left:0; right:0; bottom:0; height:44mm; background:var(--ink); color:#fff; display:grid; grid-template-columns:repeat(4,1fr); padding:8mm 15mm 16mm; }
+.stats div { border-left:.3mm solid rgba(255,255,255,.16); padding-left:5mm; }
+.stats div:first-child { border-left:0; padding-left:0; }
+.stats b { display:block; font-size:22pt; font-weight:800; letter-spacing:-.02em; }
+.stats span { font-size:8.3pt; color:rgba(255,255,255,.7); }
+
+/* ---------- PAGE 3 : OWNERS ---------- */
+.owners { background:var(--canvas); }
+.owners .head { display:flex; justify-content:space-between; align-items:flex-end; gap:8mm; }
+.owners .free { flex:none; width:44mm; height:44mm; border-radius:50%; background:var(--grad); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; box-shadow:0 2mm 6mm rgba(38,144,208,.35); transform:rotate(-6deg); }
+.owners .free b { font-size:22pt; font-weight:800; line-height:1; }
+.owners .free span { font-size:8pt; font-weight:700; margin-top:1mm; }
+.steps { margin-top:8mm; display:grid; grid-template-columns:repeat(5,1fr); gap:3mm; position:relative; }
+.steps::before { content:''; position:absolute; top:7mm; left:10%; right:10%; height:.6mm; background:repeating-linear-gradient(90deg,var(--brand) 0 2mm,transparent 2mm 4mm); }
+.step { text-align:center; position:relative; }
+.step .num { width:14mm; height:14mm; margin:0 auto; border-radius:50%; background:#fff; border:.6mm solid var(--brand); color:var(--brand2); display:flex; align-items:center; justify-content:center; position:relative; z-index:1; }
+.step .num .ic { width:6mm; height:6mm; }
+.step .n { position:absolute; top:-1mm; right:-1.5mm; width:5mm; height:5mm; border-radius:50%; background:var(--ink); color:#fff; font-size:7pt; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.step b { display:block; margin-top:3mm; color:var(--ink); font-size:9.5pt; }
+.step span { display:block; font-size:7.8pt; color:var(--muted); margin-top:1mm; line-height:1.35; }
+.shots { margin-top:9mm; display:grid; grid-template-columns:1fr 1fr; gap:5mm; }
+.shot { background:#fff; border-radius:4mm; padding:3mm; box-shadow:0 1.5mm 5mm rgba(21,15,59,.1); border:.3mm solid var(--line); }
+.shot img { width:100%; display:block; border-radius:2.5mm; }
+.shot figcaption { font-size:7.8pt; color:var(--muted); font-weight:600; padding:2.5mm 1mm .5mm; display:flex; gap:1.5mm; align-items:center; }
+.shot figcaption .ic { width:3.6mm; height:3.6mm; color:var(--brand); }
+.owners .bottom { margin-top:8mm; display:grid; grid-template-columns:1.15fr 1fr; gap:6mm; }
+.box { background:#fff; border-radius:4mm; padding:5mm 5.5mm; border:.3mm solid var(--line); }
+.box h3 { margin-bottom:3mm; }
+.ticks { list-style:none; display:grid; gap:2.2mm; }
+.ticks li { display:flex; gap:2.2mm; font-size:8.8pt; align-items:flex-start; }
+.ticks li .ic { width:4.4mm; height:4.4mm; color:var(--brand); margin-top:.2mm; }
+.ticks li b { color:var(--ink); }
+.box.dark { background:var(--ink); color:#fff; border:0; }
+.box.dark h3 { color:#fff; }
+.box.dark .ticks li .ic { color:var(--mint); }
+.box.dark .ticks li { color:rgba(255,255,255,.85); }
+
+/* ---------- PAGE 4 : BUYERS ---------- */
+.buyers .top { display:grid; grid-template-columns:1fr 62mm; gap:8mm; }
+.buyers .hero { height:62mm; border-radius:4mm; background:url(img/keys.jpg) center 60%/cover; }
+.journey { margin-top:8mm; display:grid; grid-template-columns:repeat(4,1fr); gap:3.5mm; }
+.jcard { border-radius:4mm; padding:4.5mm; background:var(--canvas); position:relative; }
+.jcard .k { font-size:20pt; font-weight:800; line-height:1; }
+.jcard .ic { width:8mm; height:8mm; color:var(--brand2); position:absolute; right:4mm; top:4.5mm; }
+.jcard b { display:block; margin-top:3mm; color:var(--ink); font-size:10pt; }
+.jcard span { display:block; margin-top:1.2mm; font-size:8.1pt; color:var(--muted); line-height:1.38; }
+.jcard.hl { background:var(--ink); }
+.jcard.hl b { color:#fff; } .jcard.hl span { color:rgba(255,255,255,.75); } .jcard.hl .ic { color:var(--mint); }
+.phones { margin-top:9mm; display:flex; justify-content:space-between; align-items:flex-start; gap:4mm; }
+.phone { width:49mm; border-radius:7mm; background:var(--ink); padding:2.2mm; box-shadow:0 2.5mm 7mm rgba(21,15,59,.22); flex:none; }
+.phone .scr { border-radius:5mm; overflow:hidden; background:#fff; height:92mm; }
+.phone img { width:100%; display:block; }
+.phone + .cap, .pcol .cap { font-size:7.8pt; text-align:center; color:var(--muted); font-weight:600; margin-top:2.5mm; }
+.pcol { display:flex; flex-direction:column; align-items:center; }
+.mock { background:#f6f7fb; padding:3mm 2.6mm; }
+.mtop { display:flex; align-items:center; gap:1.4mm; font-size:7pt; letter-spacing:.08em; color:var(--ink); padding:0 1mm 2.5mm; }
+.mtop img { height:3.4mm; width:auto; flex:none; } .mtop .ic { width:3.6mm; height:3.6mm; margin-left:auto; }
+.mcard { background:#fff; border-radius:3mm; overflow:hidden; border:.5mm solid var(--brand); }
+.mph { height:30mm; background-size:cover; background-position:60% 50%; position:relative; }
+.mph span { position:absolute; left:2mm; top:2mm; background:#fff; border-radius:9mm; font-size:6pt; font-weight:800; padding:.6mm 2mm; color:var(--ink); }
+.mph em { position:absolute; right:2mm; top:2mm; background:rgba(21,15,59,.75); color:#fff; border-radius:9mm; font-size:5pt; font-style:normal; font-weight:800; letter-spacing:.1em; padding:.6mm 1.6mm; }
+.mbody { padding:2.6mm 3mm 3mm; }
+.mp { display:block; font-size:13pt; color:var(--ink); font-weight:800; }
+.mc { display:block; font-size:6.5pt; color:var(--brand); font-weight:700; margin-top:.4mm; }
+.mt { display:block; font-size:8pt; color:var(--ink); margin-top:1.2mm; }
+.ml { display:flex; align-items:center; gap:.8mm; font-size:6.5pt; color:var(--muted); margin-top:.8mm; } .ml .ic { width:2.8mm; height:2.8mm; }
+.mf { display:flex; gap:2mm; margin-top:2mm; padding-top:2mm; border-top:.3mm solid var(--line); font-size:6.2pt; font-weight:700; color:var(--ink); }
+.mbtn { margin-top:3mm; border-radius:2.5mm; background:var(--grad); color:#fff; text-align:center; font-size:7.4pt; font-weight:800; padding:2.4mm; }
+.tools { margin-top:8mm; display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; }
+.tool { display:flex; align-items:center; gap:2.5mm; border:.3mm solid var(--line); border-radius:3mm; padding:3mm; }
+.tool .ic { width:8mm; height:8mm; padding:1.8mm; border-radius:2.2mm; background:var(--brandsoft); color:var(--brand2); }
+.tool b { display:block; font-size:8.8pt; color:var(--ink); }
+.tool span { font-size:7.4pt; color:var(--muted); }
+
+/* ---------- PAGE 5 : PLANS ---------- */
+.plans { background:var(--sand); }
+.plans .head { text-align:center; }
+.plans .head .lead { max-width:140mm; margin:3mm auto 0; }
+.packs { margin-top:8mm; display:grid; grid-template-columns:repeat(5,1fr); gap:3mm; align-items:end; }
+.pack { background:#fff; border-radius:4mm; padding:5mm 3mm 4.5mm; text-align:center; border:.3mm solid var(--line); position:relative; }
+.pack .name { font-size:8.5pt; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+.pack .price { margin-top:2.5mm; font-size:24pt; font-weight:800; color:var(--ink); letter-spacing:-.03em; line-height:1; }
+.pack .price small { font-size:12pt; vertical-align:top; margin-right:.4mm; }
+.pack .cr { margin:3.5mm auto 0; display:inline-block; padding:1.2mm 3mm; border-radius:20mm; background:var(--brandsoft); color:var(--brand2); font-weight:800; font-size:9pt; }
+.pack .val { margin-top:3mm; font-size:7.5pt; color:var(--muted); }
+.pack.best { background:var(--ink); border:0; padding-top:9mm; transform:translateY(-2mm); box-shadow:0 2.5mm 7mm rgba(21,15,59,.25); }
+.pack.best .name { color:#7ee0d2; } .pack.best .price { color:#fff; } .pack.best .val { color:rgba(255,255,255,.7); }
+.pack.best .cr { background:var(--grad); color:#fff; }
+.ribbon { position:absolute; top:-3mm; left:50%; transform:translateX(-50%); white-space:nowrap; background:var(--gold); color:var(--ink); font-size:7pt; font-weight:800; letter-spacing:.08em; text-transform:uppercase; padding:1.2mm 3mm; border-radius:20mm; }
+.flow { margin-top:7mm; background:#fff; border-radius:4mm; padding:5mm 6mm; }
+.flow h3 { text-align:center; }
+.flow .row { margin-top:5mm; display:grid; grid-template-columns:1fr 6mm 1fr 6mm 1fr 6mm 1fr; align-items:start; }
+.flow .f { text-align:center; }
+.flow .f .ic { width:12mm; height:12mm; padding:3mm; border-radius:50%; background:var(--grad); color:#fff; }
+.flow .f b { display:block; margin-top:2.5mm; font-size:9pt; color:var(--ink); }
+.flow .f span { display:block; font-size:7.6pt; color:var(--muted); margin-top:.8mm; line-height:1.35; }
+.flow .arr { color:var(--brand); padding-top:3.5mm; } .flow .arr .ic { width:6mm; height:6mm; }
+.facts { margin-top:6mm; display:grid; grid-template-columns:1fr 1fr; gap:3mm 6mm; }
+.fact { display:flex; gap:2.5mm; align-items:flex-start; font-size:8.8pt; }
+.fact .ic { width:5mm; height:5mm; color:var(--brand); margin-top:.2mm; }
+.fact b { color:var(--ink); }
+.ownerstrip { margin-top:6mm; border-radius:4mm; background:var(--grad); color:#fff; padding:5.5mm 6mm; display:flex; align-items:center; gap:5mm; }
+.ownerstrip .ic { width:12mm; height:12mm; padding:2.6mm; background:rgba(255,255,255,.2); border-radius:3mm; }
+.ownerstrip b { display:block; font-size:13pt; }
+.ownerstrip span { font-size:8.8pt; opacity:.9; }
+.ownerstrip .big { margin-left:auto; font-size:26pt; font-weight:800; letter-spacing:-.02em; }
+.cmp { margin-top:6mm; display:grid; grid-template-columns:1fr 1fr; gap:4mm; }
+.cmp .col { border-radius:4mm; padding:4.5mm 5mm; }
+.cmp .free { background:#fff; } .cmp .paid { background:var(--ink); color:#fff; }
+.cmp h4 { display:flex; align-items:center; gap:2mm; font-size:10pt; font-weight:800; color:var(--ink); }
+.cmp .paid h4 { color:#fff; } .cmp h4 .ic { width:4.6mm; height:4.6mm; color:var(--brand); } .cmp .paid h4 .ic { color:var(--mint); }
+.cmp ul { list-style:none; margin-top:2.5mm; display:grid; gap:1.5mm; font-size:8.5pt; }
+.cmp li::before { content:'✓'; font-weight:800; color:var(--brand); margin-right:2mm; } .cmp .paid li::before { color:var(--mint); }
+.cmp .paid li { color:rgba(255,255,255,.88); }
+.note { font-size:7pt; color:var(--muted); text-align:center; margin-top:4mm; }
+
+/* ---------- PAGE 6 : REFER + CONTACT ---------- */
+.refer { background:var(--ink); color:#fff; padding:15mm 15mm 11mm; position:relative; overflow:hidden; }
+.refer::before { content:''; position:absolute; right:-40mm; top:-50mm; width:130mm; height:130mm; border-radius:50%; background:radial-gradient(circle,rgba(45,212,191,.35),transparent 65%); }
+.refer h2 { color:#fff; position:relative; }
+.refer .lead { color:rgba(255,255,255,.75); margin-top:2.5mm; position:relative; }
+.refer .eyebrow { color:#7ee0d2; display:flex; align-items:center; gap:1.5mm; }
+.refer .eyebrow .ic { width:4mm; height:4mm; }
+.rewards { margin-top:6mm; display:grid; grid-template-columns:1fr 1fr 1.25fr; gap:4mm; position:relative; }
+.reward { background:rgba(255,255,255,.08); border:.3mm solid rgba(255,255,255,.16); border-radius:4mm; padding:4.5mm; }
+.reward .cnt { font-size:9pt; font-weight:700; color:#7ee0d2; display:flex; align-items:center; gap:1.5mm; }
+.reward .cnt .ic { width:4.4mm; height:4.4mm; }
+.reward b { display:block; font-size:13pt; margin-top:1.5mm; }
+.reward span { display:block; font-size:8.2pt; color:rgba(255,255,255,.72); margin-top:1mm; }
+.reward .badge { display:inline-block; margin-top:2.5mm; font-size:7.2pt; font-weight:800; padding:1mm 2.5mm; border-radius:20mm; letter-spacing:.05em; }
+.how { list-style:none; counter-reset:h; display:grid; gap:2.3mm; }
+.how li { counter-increment:h; display:flex; gap:2.5mm; font-size:8.4pt; color:rgba(255,255,255,.85); align-items:flex-start; }
+.how li::before { content:counter(h); flex:none; width:4.8mm; height:4.8mm; border-radius:50%; background:var(--grad); color:#fff; font-size:7pt; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.safety { margin:11mm 15mm 0; display:grid; grid-template-columns:repeat(3,1fr); gap:4mm; }
+.safety .s { display:flex; gap:2.5mm; align-items:flex-start; font-size:8.3pt; color:var(--muted); }
+.safety .s .ic { width:8mm; height:8mm; padding:1.8mm; border-radius:2.2mm; background:#fff4e2; color:#a35a00; }
+.safety .s b { display:block; color:var(--ink); font-size:9pt; }
+.contact { margin:11mm 15mm 0; display:grid; grid-template-columns:1fr 46mm; gap:7mm; align-items:stretch; }
+.clist { display:grid; grid-template-columns:1fr 1fr; gap:4mm 5mm; }
+.c { display:flex; gap:3mm; align-items:flex-start; }
+.c .ic { width:9mm; height:9mm; padding:2.1mm; border-radius:2.5mm; background:var(--ink); color:#7ee0d2; }
+.c small { display:block; font-size:7.2pt; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.c b { display:block; font-size:10.5pt; color:var(--ink); line-height:1.3; }
+.c b.sm { font-size:8.8pt; font-weight:700; }
+.qr { border-radius:4mm; border:.3mm solid var(--line); padding:3.5mm; text-align:center; }
+.qr svg { width:100%; height:auto; display:block; }
+.qr b { display:block; font-size:8.5pt; color:var(--ink); margin-top:1.5mm; }
+.qr span { font-size:7.2pt; color:var(--muted); }
+.rep { margin:8mm 15mm 0; border:.4mm dashed #c9ccdb; border-radius:3mm; padding:3.5mm 5mm; display:flex; gap:8mm; font-size:8.5pt; color:var(--muted); font-weight:600; }
+.rep span { flex:1; display:flex; gap:2mm; } .rep i { flex:1; border-bottom:.3mm solid #c9ccdb; }
+.cta { margin:10mm 15mm 0; display:grid; grid-template-columns:1fr 1fr auto; gap:3mm; }
+.cta > div { border-radius:3.5mm; background:var(--canvas); padding:4mm; display:flex; align-items:center; gap:3mm; }
+.cta .ic { width:9mm; height:9mm; padding:2mm; border-radius:2.5mm; background:var(--grad); color:#fff; }
+.cta b { display:block; color:var(--ink); font-size:9.5pt; } .cta span { font-size:8.2pt; color:var(--muted); }
+.cta .go { background:var(--ink); color:#fff; font-weight:800; font-size:13pt; padding:4mm 6mm; }
+.cta .go .ic { background:none; padding:0; width:5mm; height:5mm; color:var(--mint); }
+.legal { position:absolute; left:15mm; right:15mm; bottom:14mm; font-size:6.6pt; color:#868ba1; line-height:1.45; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1 · COVER ============ -->
+<section class="page cover">
+  <div class="photo"></div>
+  <div class="logo"><img src="img/symbol.png" alt=""><div><b>VILHA</b><small>RENT • BUY • SELL</small></div></div>
+  <span class="tag web"><i class="ic" data-i="globe"></i>vilha.in</span>
+  <div class="body">
+    <div class="eyebrow" style="color:#7ee0d2">Villupuram's own property platform</div>
+    <h1 style="margin-top:3mm">Rent, buy or sell<br><span class="gradtext">directly with the owner.</span></h1>
+    <p class="sub">Houses and land across Villupuram district — reviewed listings, real photos and no brokerage.</p>
+    <div class="types">
+      <div class="type"><i class="ic" data-i="house"></i><div><b>Houses for sale</b><span>Houses &amp; villas</span></div></div>
+      <div class="type"><i class="ic" data-i="key-round"></i><div><b>Houses for rent</b><span>Find a tenant or a home</span></div></div>
+      <div class="type"><i class="ic" data-i="trees"></i><div><b>Land for sale</b><span>Residential &amp; farm land</span></div></div>
+    </div>
+  </div>
+  <div class="promise">
+    <ul>
+      <li><i class="ic" data-i="circle-check"></i>Free listing</li>
+      <li><i class="ic" data-i="circle-check"></i>No brokerage</li>
+      <li><i class="ic" data-i="circle-check"></i>Owner-direct</li>
+    </ul>
+    <div class="url">vilha.in</div>
+  </div>
+</section>
+
+<!-- ============ 2 · ABOUT & SERVICES ============ -->
+<section class="page about">
+  <div class="pad">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">Welcome to Vilha</div>
+        <h2 style="margin-top:2.5mm">Property made simple<br>for Villupuram.</h2>
+        <p class="lead">Vilha is an online property platform for Villupuram district. Owners list their houses and land for free. Buyers and tenants find them, see real photos and talk to the owner directly.</p>
+      </div>
+      <div class="quote">“No middlemen, no brokerage. Just the owner, the property and you.”</div>
+    </div>
+
+    <div class="services">
+      <div class="svc"><div class="img" style="background-image:url(img/sale.jpg);background-position:50% 0%"><span class="tag">For sale</span></div>
+        <div class="txt"><h3><i class="ic" data-i="house"></i>Sell a house</h3><p>Reach serious buyers in your area. Show price, size, facing and up to 10 photos.</p></div></div>
+      <div class="svc"><div class="img" style="background-image:url(img/rent.jpg)"><span class="tag">For rent</span></div>
+        <div class="txt"><h3><i class="ic" data-i="key-round"></i>Rent out a home</h3><p>Find a tenant fast. Show monthly rent, furnishing and parking clearly.</p></div></div>
+      <div class="svc"><div class="img" style="background-image:url(img/land.jpg)"><span class="tag">Land</span></div>
+        <div class="txt"><h3><i class="ic" data-i="trees"></i>Sell land</h3><p>Residential plots and farm land, with area in cents, acres or sq.ft.</p></div></div>
+    </div>
+
+    <div class="why">
+      <div class="eyebrow">Why people choose Vilha</div>
+      <h3 style="font-size:16pt;margin-top:1.5mm">Local, direct and transparent.</h3>
+      <div class="grid">
+        <div class="item"><i class="ic" data-i="handshake"></i><div><b>Talk to the owner</b><span>Call or WhatsApp the person who owns the property.</span></div></div>
+        <div class="item"><i class="ic" data-i="badge-indian-rupee"></i><div><b>No brokerage</b><span>Vilha never takes a cut of your sale or rent.</span></div></div>
+        <div class="item"><i class="ic" data-i="shield-check"></i><div><b>Reviewed listings</b><span>Our team checks every listing before it goes live.</span></div></div>
+        <div class="item"><i class="ic" data-i="map-pin"></i><div><b>100% local</b><span>Only Villupuram district. Every listing is near you.</span></div></div>
+        <div class="item"><i class="ic" data-i="eye-off"></i><div><b>Privacy protected</b><span>Exact address stays private. Owners share directions.</span></div></div>
+        <div class="item"><i class="ic" data-i="smartphone"></i><div><b>Works on any phone</b><span>No app to install. Open vilha.in and start.</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="stats">
+    <div><b>₹0</b><span>to list your property</span></div>
+    <div><b>10</b><span>photos per listing</span></div>
+    <div><b>1 free</b><span>unlock credit when you join</span></div>
+    <div><b>0%</b><span>brokerage, always</span></div>
+  </div>
+  <div class="folio light"><span class="brandmark"><img src="img/symbol.png" alt="">VILHA</span><span>vilha.in · 02</span></div>
+</section>
+
+<!-- ============ 3 · OWNERS ============ -->
+<section class="page owners">
+  <div class="pad">
+    <div class="head">
+      <div>
+        <div class="eyebrow">For property owners</div>
+        <h2 style="margin-top:2.5mm">List your property<br>in a few minutes.</h2>
+        <p class="lead" style="margin-top:3mm;max-width:118mm">Sell or rent without a broker. Fill a simple form on your phone — we review it and publish it for buyers across Villupuram.</p>
+      </div>
+      <div class="free"><b>FREE</b><span>to list<br>your property</span></div>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div class="num"><i class="ic" data-i="log-in"></i><span class="n">1</span></div><b>Sign in</b><span>One tap with Google, or use your email.</span></div>
+      <div class="step"><div class="num"><i class="ic" data-i="house"></i><span class="n">2</span></div><b>Choose type</b><span>House or land. Sell or rent out.</span></div>
+      <div class="step"><div class="num"><i class="ic" data-i="clipboard-list"></i><span class="n">3</span></div><b>Add details</b><span>Price, locality, area, rooms, facing.</span></div>
+      <div class="step"><div class="num"><i class="ic" data-i="camera"></i><span class="n">4</span></div><b>Add photos</b><span>Up to 10. The first one is the cover.</span></div>
+      <div class="step"><div class="num"><i class="ic" data-i="badge-check"></i><span class="n">5</span></div><b>Go live</b><span>Submit. Our team reviews and publishes it.</span></div>
+    </div>
+
+    <div class="shots">
+      <figure class="shot"><img src="img/list-sale-basics.jpg" alt=""><figcaption><i class="ic" data-i="mouse-pointer-click"></i>Step 2 — pick house or land, sell or rent</figcaption></figure>
+      <figure class="shot"><img src="img/list-sale-photos.jpg" alt="" style="height:52.5mm;object-fit:cover;object-position:top"><figcaption><i class="ic" data-i="camera"></i>Step 4 — guided photo slots: front, hall, kitchen…</figcaption></figure>
+    </div>
+
+    <div class="bottom">
+      <div class="box">
+        <h3>What you get as an owner</h3>
+        <ul class="ticks">
+          <li><i class="ic" data-i="circle-check"></i><span><b>Direct calls &amp; WhatsApp</b> from interested buyers and tenants</span></li>
+          <li><i class="ic" data-i="circle-check"></i><span><b>Enquiry inbox</b> — read and reply to messages in your dashboard</span></li>
+          <li><i class="ic" data-i="circle-check"></i><span><b>Save draft</b> and finish later; edit your listing any time</span></li>
+          <li><i class="ic" data-i="circle-check"></i><span><b>Your address stays private</b> — only you share directions</span></li>
+          <li><i class="ic" data-i="circle-check"></i><span><b>Earn free promotions</b> by inviting other owners (see page 6)</span></li>
+        </ul>
+      </div>
+      <div class="box dark">
+        <h3>Tips for more enquiries</h3>
+        <ul class="ticks">
+          <li><i class="ic" data-i="sun"></i><span>Take photos in daylight — front view first</span></li>
+          <li><i class="ic" data-i="image"></i><span>Show hall, bedroom, kitchen and bathroom</span></li>
+          <li><i class="ic" data-i="indian-rupee"></i><span>Give a clear, realistic price</span></li>
+          <li><i class="ic" data-i="compass"></i><span>Add facing, open sides and nearby places</span></li>
+          <li><i class="ic" data-i="ban"></i><span>Keep phone numbers off photos</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span class="brandmark"><img src="img/symbol.png" alt="">VILHA</span><span>vilha.in · 03</span></div>
+</section>
+
+<!-- ============ 4 · BUYERS & TENANTS ============ -->
+<section class="page buyers">
+  <div class="pad">
+    <div class="top">
+      <div>
+        <div class="eyebrow">For buyers &amp; tenants</div>
+        <h2 style="margin-top:2.5mm">Find the right place,<br>talk to the owner.</h2>
+        <p class="lead" style="margin-top:3mm">Browse every listing for free. When you like one, unlock it to see all photos and the owner's phone number.</p>
+        <span class="tag" style="margin-top:5mm;background:var(--brandsoft);color:var(--brand2)"><i class="ic" data-i="gift" style="width:4mm;height:4mm"></i>Your first unlock credit is free when you sign up</span>
+      </div>
+      <div class="hero"></div>
+    </div>
+
+    <div class="journey">
+      <div class="jcard"><span class="k gradtext">01</span><i class="ic" data-i="search"></i><b>Search</b><span>Pick buy, rent or land. Filter by area, budget, bedrooms, furnishing, parking.</span></div>
+      <div class="jcard"><span class="k gradtext">02</span><i class="ic" data-i="images"></i><b>Browse free</b><span>See cover photo, price, size and locality of every property.</span></div>
+      <div class="jcard hl"><span class="k gradtext">03</span><i class="ic" data-i="lock-open"></i><b>Unlock</b><span>Use credits to see full details, all photos and owner contact.</span></div>
+      <div class="jcard"><span class="k gradtext">04</span><i class="ic" data-i="phone-call"></i><b>Contact &amp; visit</b><span>Call, WhatsApp or send an enquiry. Visit and verify.</span></div>
+    </div>
+
+    <div class="phones">
+      <div class="pcol"><div class="phone"><div class="scr"><img src="img/buy-house-filters.jpg" alt=""></div></div><div class="cap">Simple filters</div></div>
+      <div class="pcol"><div class="phone"><div class="scr mock">
+        <div class="mtop"><img src="img/symbol.png" alt=""><b>VILHA</b><i class="ic" data-i="menu"></i></div>
+        <div class="mcard"><div class="mph" style="background-image:url(img/cover.jpg)"><span>For sale</span><em>SAMPLE</em></div>
+          <div class="mbody"><b class="mp">₹45 L</b><span class="mc">1 credit to unlock</span><b class="mt">3 BHK independent house</b><span class="ml"><i class="ic" data-i="map-pin"></i>Villupuram</span>
+          <div class="mf"><span>House</span><span>1,200 sq.ft</span><span>3 bed</span></div></div></div>
+        <div class="mbtn">Unlock Property · 1 Credit</div>
+      </div></div><div class="cap">Clear price &amp; credit cost</div></div>
+      <div class="pcol"><div class="phone"><div class="scr"><img src="img/unlock.jpg" alt=""></div></div><div class="cap">Unlock in one tap</div></div>
+    </div>
+
+    <div class="tools">
+      <div class="tool"><i class="ic" data-i="heart"></i><div><b>Save</b><span>Shortlist favourites</span></div></div>
+      <div class="tool"><i class="ic" data-i="arrow-left-right"></i><div><b>Compare</b><span>Side by side</span></div></div>
+      <div class="tool"><i class="ic" data-i="message-circle"></i><div><b>Enquire</b><span>Message the owner</span></div></div>
+      <div class="tool"><i class="ic" data-i="share-2"></i><div><b>Share</b><span>Send to family</span></div></div>
+    </div>
+  </div>
+  <div class="folio"><span class="brandmark"><img src="img/symbol.png" alt="">VILHA</span><span>vilha.in · 04</span></div>
+</section>
+
+<!-- ============ 5 · PLANS ============ -->
+<section class="page plans">
+  <div class="pad">
+    <div class="head">
+      <div class="eyebrow">Membership plans &amp; pricing</div>
+      <h2 style="margin-top:2.5mm">Simple credit packs.<br>No subscription.</h2>
+      <p class="lead">Pay once, unlock the properties you like. One credit usually unlocks one property — each property shows its cost before you unlock.</p>
+    </div>
+
+    <div class="packs">
+      <div class="pack"><div class="name">1 Day</div><div class="price"><small>₹</small>49</div><div class="cr">2 credits</div><div class="val">Valid 1 day</div></div>
+      <div class="pack"><div class="name">3 Days</div><div class="price"><small>₹</small>99</div><div class="cr">5 credits</div><div class="val">Valid 3 days</div></div>
+      <div class="pack"><div class="name">5 Days</div><div class="price"><small>₹</small>149</div><div class="cr">8 credits</div><div class="val">Valid 5 days</div></div>
+      <div class="pack best"><span class="ribbon">Best value</span><div class="name">10 Days</div><div class="price"><small>₹</small>249</div><div class="cr">15 credits</div><div class="val">Valid 10 days</div></div>
+      <div class="pack"><span class="ribbon" style="background:var(--brandsoft);color:var(--brand2)">Most credits</span><div class="name">15 Days</div><div class="price"><small>₹</small>349</div><div class="cr">20 credits</div><div class="val">Valid 15 days</div></div>
+    </div>
+
+    <div class="flow">
+      <h3>How credits work</h3>
+      <div class="row">
+        <div class="f"><i class="ic" data-i="wallet"></i><b>Buy a pack</b><span>Pay safely online by UPI or card</span></div>
+        <div class="arr"><i class="ic" data-i="chevron-right"></i></div>
+        <div class="f"><i class="ic" data-i="search"></i><b>Choose a property</b><span>Its credit cost is shown up front</span></div>
+        <div class="arr"><i class="ic" data-i="chevron-right"></i></div>
+        <div class="f"><i class="ic" data-i="lock-open"></i><b>Unlock it</b><span>Photos, full details, phone &amp; WhatsApp</span></div>
+        <div class="arr"><i class="ic" data-i="chevron-right"></i></div>
+        <div class="f"><i class="ic" data-i="infinity"></i><b>Yours to keep</b><span>Unlocked properties stay unlocked</span></div>
+      </div>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><i class="ic" data-i="receipt-indian-rupee"></i><span><b>Prices include taxes.</b> One-time payment, no auto-renewal.</span></div>
+      <div class="fact"><i class="ic" data-i="shield-check"></i><span><b>Secure checkout</b> by Cashfree Payments. Credits added instantly after payment.</span></div>
+      <div class="fact"><i class="ic" data-i="tag"></i><span><b>FREE-labelled properties</b> need no credits at all.</span></div>
+      <div class="fact"><i class="ic" data-i="hourglass"></i><span><b>Use credits within the pack's days.</b> Unused credits then expire.</span></div>
+      <div class="fact"><i class="ic" data-i="repeat"></i><span><b>No repeat charge</b> to revisit a property you unlocked.</span></div>
+      <div class="fact"><i class="ic" data-i="gift"></i><span><b>New accounts get 1 free credit</b> to try Vilha.</span></div>
+    </div>
+
+    <div class="cmp">
+      <div class="col free"><h4><i class="ic" data-i="eye"></i>Free for everyone</h4>
+        <ul><li>Browse every listing</li><li>Cover photo, price, size &amp; locality</li><li>Save, compare &amp; share</li><li>FREE-labelled properties in full</li><li>List your own property</li></ul></div>
+      <div class="col paid"><h4><i class="ic" data-i="lock-open"></i>With credits (per property)</h4>
+        <ul><li>Full property description</li><li>All photos (up to 10)</li><li>Owner's phone &amp; WhatsApp</li><li>Stays unlocked on your account</li></ul></div>
+    </div>
+
+  <div class="ownerstrip">
+    <i class="ic" data-i="house-plus"></i>
+    <div><b>Property owners: listing is free.</b><span>No listing fee, no commission on your sale or rent.</span></div>
+    <div class="big">₹0</div>
+  </div>
+  </div>
+  <p class="note" style="position:absolute;left:15mm;right:15mm;bottom:11mm">Prices as of November 2026. Current prices are always shown at vilha.in/plans.</p>
+</section>
+
+<!-- ============ 6 · REFER, SAFETY, CONTACT ============ -->
+<section class="page last">
+  <div class="refer">
+    <div class="eyebrow"><i class="ic" data-i="gift"></i>Refer &amp; Earn — for owners</div>
+    <h2 style="margin-top:2.5mm">Invite owners. Earn free promotions.</h2>
+    <p class="lead">Share your personal code. When the owners you invite list a property and it is approved, you earn rewards for your own listings.</p>
+    <div class="rewards">
+      <div class="reward"><div class="cnt"><i class="ic" data-i="users"></i>3 successful referrals</div><b>Promoted listing</b><span>Near the top of search for 15 days</span><span class="badge" style="background:var(--grad);color:#fff">PROMOTED</span></div>
+      <div class="reward"><div class="cnt"><i class="ic" data-i="users"></i>5 successful referrals</div><b>Featured listing</b><span>First in search for 30 days</span><span class="badge" style="background:var(--gold);color:var(--ink)">★ FEATURED</span></div>
+      <div class="reward" style="background:transparent">
+        <ol class="how">
+          <li>Open Dashboard → Refer &amp; Earn</li>
+          <li>Share your link on WhatsApp</li>
+          <li>Your friend signs up and lists a property</li>
+          <li>Listing approved → referral counts</li>
+          <li>Use your reward on any live listing</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="safety">
+    <div class="s"><i class="ic" data-i="house"></i><div><b>Visit before you pay</b>Always see the property and check title documents first.</div></div>
+    <div class="s"><i class="ic" data-i="hand-coins"></i><div><b>Pay the owner directly</b>Vilha never collects rent, deposits or sale money.</div></div>
+    <div class="s"><i class="ic" data-i="lock-keyhole"></i><div><b>Keep OTPs private</b>We never ask for your OTP, UPI PIN or password.</div></div>
+  </div>
+
+  <div class="contact">
+    <div>
+      <div class="eyebrow">Get in touch</div>
+      <h2 style="font-size:20pt;margin:2mm 0 5mm">We're happy to help.</h2>
+      <div class="clist">
+        <div class="c"><i class="ic" data-i="phone"></i><div><small>Call / WhatsApp</small><b>+91 99941 15566</b></div></div>
+        <div class="c"><i class="ic" data-i="globe"></i><div><small>Website</small><b>vilha.in</b></div></div>
+        <div class="c"><i class="ic" data-i="mail"></i><div><small>Email</small><b class="sm">vilha.in.official@gmail.com</b></div></div>
+        <div class="c"><i class="ic" data-i="clock"></i><div><small>Hours</small><b class="sm">Mon – Sat, 9 AM – 6 PM</b></div></div>
+        <div class="c" style="grid-column:1/-1"><i class="ic" data-i="map-pin"></i><div><small>Office</small><b class="sm">6 Kesavan Street, Near LIC, Villupuram,<br>Villupuram District, Tamil Nadu 605602</b></div></div>
+      </div>
+    </div>
+    <div class="qr">{{QR}}<b>Scan to open Vilha</b><span>vilha.in</span></div>
+  </div>
+
+  <div class="cta">
+    <div><i class="ic" data-i="house-plus"></i><span><b>Owners</b>List your property free today</span></div>
+    <div><i class="ic" data-i="search"></i><span><b>Buyers &amp; tenants</b>Sign up and get 1 free credit</span></div>
+    <div class="go">vilha.in <i class="ic" data-i="arrow-right"></i></div>
+  </div>
+
+  <div class="rep"><span>Your Vilha representative:<i></i></span><span>Phone:<i></i></span></div>
+
+  <p class="legal">Vilha is a property classifieds and information platform. Listings are submitted by owners and reviewed by Vilha before publishing; review does not verify ownership, title, approvals or condition. Prices, rent and deposits shown in listings are set by owners and paid directly to them, not to Vilha. Credit packs are digital services; see vilha.in/terms and vilha.in/refund. Referral rewards and plan prices may change; current terms are shown on vilha.in. For adults 18+.</p>
+  <div class="folio"><span class="brandmark"><img src="img/symbol.png" alt="">VILHA</span><span>vilha.in · 06</span></div>
+</section>
+
+</body>
+</html>

@@ -33,7 +33,7 @@ export function EnquiryConversation({enquiry,onClose,onChanged}:{enquiry:Enquiry
     }catch(e){setError(errorMessage(e));}finally{setBusy(false);}
   };
   // Closing this dialog discards only the unsent draft. Deletion is separately confirmed.
-  if(deleting)return <ConfirmDialog title="Delete conversation?" description="This permanently deletes this enquiry and every reply from the database for both you and the other person. It cannot be undone." confirmLabel="Delete permanently" onClose={()=>setDeleting(false)} onConfirm={async()=>{
+  if(deleting)return <ConfirmDialog title="Delete this conversation for you?" description="It will be removed from your Enquiries. The other person keeps their copy. If they send a new reply, the conversation will come back." confirmLabel="Delete for me" onClose={()=>setDeleting(false)} onConfirm={async()=>{
     await api(`/v1/workspace/enquiries/${encodeURIComponent(enquiry.id)}`,{method:'DELETE'},await token());
     await onChanged();onClose();
   }}/>;
@@ -47,7 +47,7 @@ export function EnquiryConversation({enquiry,onClose,onChanged}:{enquiry:Enquiry
     <button type="button" className="link mt-3 text-sm" disabled={loading||busy} onClick={()=>void load()}>{loading?'Loading replies...':'Refresh replies'}</button>
     <form className="mt-4" onSubmit={event=>{event.preventDefault();void send();}}>
       <label><span className="label">Your reply</span><textarea className="field min-h-24" maxLength={2000} value={reply} onChange={event=>setReply(event.target.value)} placeholder="Write your reply..." required disabled={busy}/></label>
-      <div className="mt-3 flex flex-wrap justify-between gap-3"><button type="submit" className="btn btn-primary btn-sm" disabled={busy||loading||!reply.trim()}>{busy?'Sending...':'Send reply'}</button><button type="button" className="btn btn-danger-outline btn-sm" disabled={busy} onClick={()=>setDeleting(true)}>Delete conversation</button></div>
+      <div className="mt-3 flex flex-wrap justify-between gap-3"><button type="submit" className="btn btn-primary btn-sm" disabled={busy||loading||!reply.trim()}>{busy?'Sending...':'Send reply'}</button><button type="button" className="btn btn-danger-outline btn-sm" disabled={busy} onClick={()=>setDeleting(true)}>Delete for me</button></div>
     </form>
   </Modal>;
 }

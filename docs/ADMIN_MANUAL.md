@@ -37,3 +37,7 @@ On 16 Oct 2026 the sample listings were given demo rental terms, amenities and n
 ## Property details owners can add (16 Oct 2026)
 
 When you open a listing to review it, the panel now also shows: property age, floor, parking and amenities (houses); security deposit, available date, preferred tenant and pets (houses for rent); and nearby places with distances (houses and land). Every one of these is optional. Anything the owner left blank shows as "Not Specified" on the site. Distances are the owner's own estimate; the property page says so.
+
+## Main admin (3 November 2026)
+
+One account, vilha.in.official@gmail.com, is the **main admin**. In Admin console → People it sees **Make admin** (members) and **Remove admin** (other admins). Other admins do not see these buttons and the API refuses them (`PATCH /v1/manage/users/:uid/admin`, main admin only). The main admin cannot be removed, blocked, deleted or demoted, and cannot change its own access; the database enforces this (migration `0026_main_admin.sql`, one main admin at most). A removed admin is signed out and becomes an owner if they have listings, otherwise a customer. Every change is recorded in Activity as `ADMIN_GRANTED` / `ADMIN_REVOKED`. To move the main admin to another active admin, run in D1: `UPDATE users SET is_main_admin=0 WHERE is_main_admin=1; UPDATE users SET is_main_admin=1 WHERE lower(email)='<new email>' AND role='ADMIN' AND status='ACTIVE';`

@@ -6,6 +6,7 @@ import { Brand } from '../components/Brand';
 import { Notice } from '../components/ui';
 import { firebaseConfigured } from '../firebase';
 import { usePageMeta } from '../lib/hooks';
+import { pendingReferral } from '../lib/referral';
 
 type Mode = 'login' | 'register' | 'reset';
 
@@ -27,6 +28,7 @@ export function AuthPage({ mode = 'login' }: { mode?: Mode }) {
   const { user, profile, loading, accountError, signIn, register, resetPassword, google } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const inviteCode = (new URLSearchParams(location.search).get('ref')?.toUpperCase().match(/^VILHA[A-Z0-9]{4,9}$/)?.[0]) || pendingReferral();
   const from = (location.state as { from?: string } | null)?.from || '/dashboard';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -98,6 +100,7 @@ export function AuthPage({ mode = 'login' }: { mode?: Mode }) {
           <p className="mt-2 text-[15px] text-muted">{copy[mode].subtitle}</p>
 
           {!firebaseConfigured && <Notice tone="warning" className="mt-6">Sign-in is not configured in this environment.</Notice>}
+          {mode === 'register' && inviteCode && <Notice tone="success" className="mt-6">You were invited by a Vilha owner (code <strong>{inviteCode}</strong>). Create your account to join. It’s free to list your property.</Notice>}
           {accountError && mode !== 'reset' && <Notice tone="error" className="mt-6">{accountError}</Notice>}
           {error && <Notice tone="error" className="mt-6">{error}</Notice>}
 
