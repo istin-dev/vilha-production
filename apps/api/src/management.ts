@@ -1,5 +1,6 @@
 import {enquiries} from './lib/enquiries';
 import {referrals} from './lib/referrals';
+import {adminTools,paging} from './lib/adminTools';
 import {cleanupUnusedR2,deleteR2,migrateD1Photos,photoResponse} from './lib/photoStore';
 import { deleteFirebaseUser, firebaseAdminConfigured } from './lib/firebaseAdmin';
 import {runCashfreeMaintenance} from './lib/cashfree';
@@ -16,6 +17,7 @@ management.use('/v1/manage/*',authenticate,requireRole('ADMIN'));
 management.use('/v1/workspace/*',authenticate);
 management.route('/',enquiries);
 management.route('/',referrals);
+management.route('/',adminTools);
 management.use('/v1/workspace/listings/*',listingMutationGuard,ownerMutationLimits);
 management.use('/v1/manage/users/:uid/*',async(c,next)=>{
  if(c.req.method==='DELETE'){await next();return;}
@@ -131,20 +133,59 @@ management.post('/v1/manage/users/:uid/unlocks/:propertyId/restore',async c=>{
 
 management.get('/v1/workspace/config',async c=>{const rows=await c.env.DB.prepare("SELECT key,value_json FROM settings WHERE key IN ('owner_free_quota','max_property_images','customer_free_unlocks')").all<{key:string;value_json:string}>();return c.json({data:Object.fromEntries(rows.results.map(r=>[r.key,JSON.parse(r.value_json)]))})});
 
+// Server-side search and pages, so every listing stays reachable however many there are.
 management.get('/v1/manage/listings',async c=>{
-  const state=c.req.query('state');const search=(c.req.query('search')||'').slice(0,80);
-  const rows=await c.env.DB.prepare(`SELECT p.*,u.display_name owner_name,u.email owner_email,u.phone owner_phone,(SELECT COUNT(*) FROM property_images i WHERE i.property_id=p.id AND i.status!='DELETED') photo_count FROM properties p JOIN users u ON u.firebase_uid=p.owner_uid WHERE (?='' OR p.state=?) AND (?='' OR instr(lower(p.title||' '||p.locality||' '||u.email),lower(?))>0) ORDER BY p.updated_at DESC LIMIT 200`).bind(state||'',state||'',search,search).all();
-  return c.json({data:rows.results});
+  const {page,limit,offset,search}=paging(c),state=c.req.query('state')??'';
+  if(state&&!['DRAFT','PENDING_REVIEW','APPROVED','REJECTED','ARCHIVED'].includes(state))return c.json({error:{message:'Choose a valid listing status.'}},400);
+  const match="(?='' OR instr(lower(p.title||' '||p.locality||' '||u.email||' '||u.display_name||' '||COALESCE(u.phone,'')||' '||p.slug||' '||p.id),lower(?))>0)";
+  const [rows,count,states]=await Promise.all([
+   c.env.DB.prepare(`SELECT p.*,u.display_name owner_name,u.email owner_email,u.phone owner_phone,(SELECT COUNT(*) FROM property_images i WHERE i.property_id=p.id AND i.status!='DELETED') photo_count,(SELECT COUNT(*) FROM listing_reports r WHERE r.property_id=p.id AND r.status='OPEN') open_reports FROM properties p JOIN users u ON u.firebase_uid=p.owner_uid WHERE (?='' OR p.state=?) AND ${match} ORDER BY p.updated_at DESC,p.id LIMIT ? OFFSET ?`).bind(state,state,search,search,limit,offset).all(),
+   c.env.DB.prepare(`SELECT COUNT(*) n FROM properties p JOIN users u ON u.firebase_uid=p.owner_uid WHERE (?='' OR p.state=?) AND ${match}`).bind(state,state,search,search).first<{n:number}>(),
+   c.env.DB.prepare(`SELECT p.state,COUNT(*) n FROM properties p JOIN users u ON u.firebase_uid=p.owner_uid WHERE ${match} GROUP BY p.state`).bind(search,search).all<{state:string;n:number}>()]);
+  return c.json({data:{items:rows.results,total:count?.n??0,page,limit,counts:Object.fromEntries(states.results.map(r=>[r.state,r.n]))}});
 });
-management.get('/v1/manage/users',async c=>{const rows=await c.env.DB.prepare(`SELECT firebase_uid,email,display_name,phone,role,status,listing_restricted,is_main_admin,created_at,EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='PENDING') deletion_pending,COALESCE((SELECT SUM(remaining) FROM credit_lots l WHERE l.user_uid=u.firebase_uid AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))),0) available_credits,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state='APPROVED') approved_listing_count,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state!='ARCHIVED') listing_count FROM users u WHERE NOT EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='COMPLETE') ORDER BY created_at DESC LIMIT 200`).all();return c.json({data:rows.results})});
-management.get('/v1/manage/payments',async c=>{const rows=await c.env.DB.prepare('SELECT p.id,p.amount_minor,p.status,p.provider,p.refunded_minor,p.razorpay_order_id,p.razorpay_payment_id,COALESCE(p.provider_order_id,p.razorpay_order_id) provider_order_id,COALESCE(p.provider_payment_id,p.razorpay_payment_id) provider_payment_id,p.created_at,u.email,COALESCE(p.purchased_name,pl.name) plan_name FROM payments p JOIN users u ON u.firebase_uid=p.user_uid JOIN plans pl ON pl.id=p.plan_id ORDER BY p.created_at DESC LIMIT 200').all();return c.json({data:rows.results})});
+management.get('/v1/manage/users',async c=>{
+ const {page,limit,offset,search}=paging(c),status=c.req.query('status')??'',role=c.req.query('role')??'';
+ if(status&&!['ACTIVE','BLOCKED'].includes(status)||role&&!['CUSTOMER','OWNER','ADMIN'].includes(role))return c.json({error:{message:'Choose a valid filter.'}},400);
+ const where="NOT EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='COMPLETE') AND (?='' OR u.status=?) AND (?='' OR u.role=?) AND (?='' OR instr(lower(u.display_name||' '||u.email||' '||COALESCE(u.phone,'')||' '||u.firebase_uid),lower(?))>0)";
+ const bindings=[status,status,role,role,search,search];
+ const [rows,count]=await Promise.all([
+  c.env.DB.prepare(`SELECT firebase_uid,email,display_name,phone,role,status,listing_restricted,is_main_admin,created_at,EXISTS(SELECT 1 FROM account_deletions d WHERE d.user_uid=u.firebase_uid AND d.state='PENDING') deletion_pending,COALESCE((SELECT SUM(remaining) FROM credit_lots l WHERE l.user_uid=u.firebase_uid AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))),0) available_credits,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state='APPROVED') approved_listing_count,(SELECT COUNT(*) FROM properties p WHERE p.owner_uid=u.firebase_uid AND p.state!='ARCHIVED') listing_count FROM users u WHERE ${where} ORDER BY created_at DESC,firebase_uid LIMIT ? OFFSET ?`).bind(...bindings,limit,offset).all(),
+  c.env.DB.prepare(`SELECT COUNT(*) n FROM users u WHERE ${where}`).bind(...bindings).first<{n:number}>()]);
+ return c.json({data:{items:rows.results,total:count?.n??0,page,limit}});
+});
+management.get('/v1/manage/payments',async c=>{
+ const {page,limit,offset,search}=paging(c),status=c.req.query('status')??'';
+ if(status&&!/^[A-Z_]{3,30}$/.test(status))return c.json({error:{message:'Choose a valid status.'}},400);
+ const where="(?='' OR p.status=?) AND (?='' OR instr(lower(u.email||' '||u.display_name||' '||COALESCE(u.phone,'')||' '||COALESCE(p.provider_order_id,p.razorpay_order_id,'')||' '||COALESCE(p.provider_payment_id,p.razorpay_payment_id,'')||' '||COALESCE(p.purchased_name,pl.name)),lower(?))>0)";
+ const bindings=[status,status,search,search];
+ const [rows,count,statuses]=await Promise.all([
+  c.env.DB.prepare(`SELECT p.id,p.amount_minor,p.status,p.provider,p.refunded_minor,p.razorpay_order_id,p.razorpay_payment_id,COALESCE(p.provider_order_id,p.razorpay_order_id) provider_order_id,COALESCE(p.provider_payment_id,p.razorpay_payment_id) provider_payment_id,p.created_at,u.email,u.firebase_uid user_uid,COALESCE(p.purchased_name,pl.name) plan_name FROM payments p JOIN users u ON u.firebase_uid=p.user_uid JOIN plans pl ON pl.id=p.plan_id WHERE ${where} ORDER BY p.created_at DESC,p.id LIMIT ? OFFSET ?`).bind(...bindings,limit,offset).all(),
+  c.env.DB.prepare(`SELECT COUNT(*) n FROM payments p JOIN users u ON u.firebase_uid=p.user_uid JOIN plans pl ON pl.id=p.plan_id WHERE ${where}`).bind(...bindings).first<{n:number}>(),
+  c.env.DB.prepare('SELECT DISTINCT status FROM payments ORDER BY status').all<{status:string}>()]);
+ return c.json({data:{items:rows.results,total:count?.n??0,page,limit,statuses:statuses.results.map(r=>r.status)}});
+});
 management.post('/v1/manage/payments/reconcile',async c=>{
  const limit=await rateLimit(c,'admin-payment-reconcile',2,60000);if(!limit.allowed)return c.json({error:{message:'Please wait a minute before checking again.'}},429);
  const result=await runCashfreeMaintenance(c.env);if(!result.configured)return c.json({error:{message:'Cashfree credentials are not configured.'}},503);
  return c.json({data:result});
 });
-management.get('/v1/manage/subscriptions',async c=>{const rows=await c.env.DB.prepare('SELECT s.id,s.starts_at,s.expires_at,s.status,u.email,p.name plan_name FROM subscriptions s JOIN users u ON u.firebase_uid=s.user_uid JOIN plans p ON p.id=s.plan_id ORDER BY s.created_at DESC LIMIT 200').all();return c.json({data:rows.results})});
-management.get('/v1/manage/activity',async c=>{const rows=await c.env.DB.prepare('SELECT a.id,a.action,a.target_type,a.target_id,a.created_at,u.email actor_email FROM audit_logs a LEFT JOIN users u ON u.firebase_uid=a.actor_uid ORDER BY a.created_at DESC LIMIT 100').all();return c.json({data:rows.results})});
+management.get('/v1/manage/subscriptions',async c=>{
+ const {page,limit,offset,search}=paging(c);
+ const where="(?='' OR instr(lower(u.email||' '||p.name),lower(?))>0)";
+ const [rows,count]=await Promise.all([
+  c.env.DB.prepare(`SELECT s.id,s.starts_at,s.expires_at,s.status,u.email,p.name plan_name FROM subscriptions s JOIN users u ON u.firebase_uid=s.user_uid JOIN plans p ON p.id=s.plan_id WHERE ${where} ORDER BY s.created_at DESC,s.id LIMIT ? OFFSET ?`).bind(search,search,limit,offset).all(),
+  c.env.DB.prepare(`SELECT COUNT(*) n FROM subscriptions s JOIN users u ON u.firebase_uid=s.user_uid JOIN plans p ON p.id=s.plan_id WHERE ${where}`).bind(search,search).first<{n:number}>()]);
+ return c.json({data:{items:rows.results,total:count?.n??0,page,limit}});
+});
+management.get('/v1/manage/activity',async c=>{
+ const {page,limit,offset,search}=paging(c);
+ const where="(?='' OR instr(lower(a.action||' '||a.target_type||' '||COALESCE(a.target_id,'')||' '||COALESCE(u.email,'')),lower(?))>0)";
+ const [rows,count]=await Promise.all([
+  c.env.DB.prepare(`SELECT a.id,a.action,a.target_type,a.target_id,a.created_at,u.email actor_email FROM audit_logs a LEFT JOIN users u ON u.firebase_uid=a.actor_uid WHERE ${where} ORDER BY a.created_at DESC,a.id LIMIT ? OFFSET ?`).bind(search,search,limit,offset).all(),
+  c.env.DB.prepare(`SELECT COUNT(*) n FROM audit_logs a LEFT JOIN users u ON u.firebase_uid=a.actor_uid WHERE ${where}`).bind(search,search).first<{n:number}>()]);
+ return c.json({data:{items:rows.results,total:count?.n??0,page,limit}});
+});
 // Photo storage: how many photos are still in D1, and moving them to R2 in small batches.
 management.get('/v1/manage/storage',async c=>{
  const [d1,r2]=await Promise.all([
@@ -176,7 +217,7 @@ management.get('/v1/manage/settings',async c=>{const rows=await c.env.DB.prepare
 management.patch('/v1/manage/settings',async c=>{
   const body=await c.req.json<Record<string,unknown>>().catch(()=>null);if(!body)return c.json({error:{message:'Invalid settings'}},400);
   const ranges:Record<string,[number,number]>={contact_retention_days:[30,3650],max_owner_drafts:[1,1000],max_owner_listings:[1,10000],max_owner_upload_bytes:[1400000,8000000000],max_total_upload_bytes:[1400000,1000000000000],initial_property_credits:[0,1000],owner_free_quota:[1,1000],free_photo_count:[0,10],max_property_images:[1,10]};
-  for(const [key,value] of Object.entries(body)){if(key==='public_cover_photo'||key==='owner_listing_limit_enabled'){if(typeof value!=='boolean')return c.json({error:{message:`Invalid value for ${key}.`}},400)}else if(key==='district'){if(typeof value!=='string'||value.trim().length<2||value.length>100)return c.json({error:{message:'Enter a valid district name.'}},400)}else if(!Object.hasOwn(ranges,key)||!ranges[key]||typeof value!=='number'||!Number.isInteger(value)||value<ranges[key][0]||value>ranges[key][1])return c.json({error:{message:`Invalid value for ${key}.`}},400)}
+  for(const [key,value] of Object.entries(body)){if(key==='site_notice'){if(typeof value!=='string'||value.length>300)return c.json({error:{message:'Keep the site notice under 300 characters.'}},400)}else if(key==='site_notice_tone'){if(!['info','warning'].includes(value as string))return c.json({error:{message:'Choose a notice style.'}},400)}else if(key==='public_cover_photo'||key==='owner_listing_limit_enabled'||key==='site_notice_enabled'){if(typeof value!=='boolean')return c.json({error:{message:`Invalid value for ${key}.`}},400)}else if(key==='district'){if(typeof value!=='string'||value.trim().length<2||value.length>100)return c.json({error:{message:'Enter a valid district name.'}},400)}else if(!Object.hasOwn(ranges,key)||!ranges[key]||typeof value!=='number'||!Number.isInteger(value)||value<ranges[key][0]||value>ranges[key][1])return c.json({error:{message:`Invalid value for ${key}.`}},400)}
   const stamp=now();try{await c.env.DB.batch([...Object.entries(body).map(([key,value])=>c.env.DB.prepare('INSERT INTO settings(key,value_json,updated_by_uid,updated_at) VALUES(?,?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_by_uid=excluded.updated_by_uid,updated_at=excluded.updated_at').bind(key,JSON.stringify(typeof value==='string'?value.trim():value),c.get('user').uid,stamp)),c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'SETTINGS_UPDATED','settings','marketplace',?,?)").bind(id(),c.get('user').uid,JSON.stringify(body),stamp)]);}catch(error){throw error}return c.json({data:{updated:true}});
 });
 management.get('/v1/manage/plans',async c=>{const rows=await c.env.DB.prepare("SELECT id,name,description,price_minor,duration_days,active,access_mode,listing_allowance,credit_limit,(SELECT COUNT(*) FROM payments WHERE plan_id=plans.id) purchases FROM plans WHERE archived_at IS NULL AND access_mode IN ('LISTING_ALLOWANCE','PROPERTY_CREDITS') ORDER BY access_mode,price_minor").all();return c.json({data:rows.results})});
@@ -304,6 +345,9 @@ management.delete('/v1/manage/listings/:id',async c=>{
     c.env.DB.prepare('DELETE FROM property_images WHERE property_id=?').bind(pid),
     c.env.DB.prepare('DELETE FROM favourites WHERE property_id=?').bind(pid),
     c.env.DB.prepare('DELETE FROM property_access_grants WHERE property_id=?').bind(pid),
+    c.env.DB.prepare('DELETE FROM listing_reports WHERE property_id=?').bind(pid),
+    c.env.DB.prepare('DELETE FROM property_views WHERE property_id=?').bind(pid),
+    c.env.DB.prepare('DELETE FROM admin_promotions WHERE property_id=?').bind(pid),
     c.env.DB.prepare('DELETE FROM properties WHERE id=?').bind(pid),
     c.env.DB.prepare("INSERT INTO audit_logs(id,actor_uid,action,target_type,target_id,details_json,created_at) VALUES(?,?,'LISTING_DELETED','property',?,?,?)").bind(id(),c.get('user').uid,pid,JSON.stringify({title:listing.title,ownerUid:listing.owner_uid,state:listing.state,photos:images.results.length}),stamp),
   ]);

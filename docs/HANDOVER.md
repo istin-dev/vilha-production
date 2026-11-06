@@ -1,5 +1,17 @@
 # Client handover
 
+## Update — 6 November 2026
+
+- New admin tools are live: revenue chart and CSV exports, member details and edits, admin listing edits, feature/promote a listing for N days, listing statistics (views, enquiries, saves), "Report this listing" with a Reported listings tab, paginated search on every admin table, and a site-wide notice banner. See the "Admin tools" section of `ADMIN_MANUAL.md`.
+- Production deploy done: migration `0029_admin_tools.sql` applied, API version `3f08289c-1934-4b46-87e2-d31cad209ada`, website deployed to Pages. Live checks passed (site, config, listings, plans, admin endpoints refuse visitors who are not signed in).
+
+## Update — 5 November 2026
+
+- **First real Cashfree payment verified.** The owner temporarily set a plan price to ₹1, completed a live purchase and confirmed the money settled to the merchant bank account. Plan prices were restored afterwards (live `/v1/plans` checked: ₹49 / ₹99 / ₹149 / ₹249 / ₹349). This supersedes the "no successful real Cashfree purchase" note below.
+- All source, migrations 0026–0028 (owner referrals) and documents committed and pushed to `istin-dev/vilha-production` (`main`, commit `0702fd1`).
+- **Daily database backups enabled.** A Cloudflare API token `vilha-github-backup` (account-scoped, D1 Read + D1 Write only, required by `d1 export`) was created in the owner's logged-in dashboard and stored directly as the GitHub secret `CLOUDFLARE_API_TOKEN`; its value was never displayed or saved elsewhere. Manual run #10 of "Verified encrypted backups" (run 42083340647) succeeded: source backup and production database backup (export, recovery rehearsal, encryption) both passed and 2 encrypted artifacts were stored (30-day retention). Schedule: daily 01:35 UTC (07:05 IST). Earlier scheduled runs #7–#9 failed only because the token was missing. Photos in R2 are not included in this backup. Follow-up: GitHub warns the workflow actions target deprecated Node.js 20; bump action versions before GitHub removes it.
+- Still open before full transfer: deploy the pending admin-console fixes, confirm the Cloudflare Workers plan, 2-step verification on all client accounts, rotate the previously exposed Cashfree key, update the address on the Cashfree merchant record, optionally enable Turnstile.
+
 ## Current handover — 28 October 2026
 
 The website is deployed at https://vilha.in with active Cashfree production checkout, current business/support/policy content, a public Demo help centre and no public sample listings. See [the launch report](launch-20261028/README.md) for tested versions and limits. The merchant clarified that no successful real Cashfree purchase has yet been verified and explicitly prohibited changes to production payment records or credit balances; verification remains source/fixture review and read-only production inspection.

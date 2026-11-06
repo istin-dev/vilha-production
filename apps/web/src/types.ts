@@ -76,6 +76,8 @@ export type SiteConfig = {
   turnstileRequired: boolean;
   paymentsEnabled: boolean;
   paymentProvider?:'RAZORPAY'|'CASHFREE';
+  /** Admin notice shown at the top of every page while switched on. */
+  siteNotice?: { text: string; tone: 'info' | 'warning' } | null;
 };
 
 export type Plan = {

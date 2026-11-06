@@ -29,6 +29,27 @@ export async function api<T>(path: string, init: RequestInit = {}, token?: strin
   return (body.data ?? body) as T;
 }
 
+/** Downloads a signed-in file response (e.g. an admin CSV export) and saves it in the browser. */
+export async function downloadFile(path: string, token: string | undefined, fallbackName: string) {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new ApiError('Could not reach Vilha. Check your internet connection and try again.', 0, 'NETWORK');
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new ApiError(body.error?.message || 'The download failed. Please try again.', response.status, body.error?.code);
+  }
+  const name = response.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] || fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }

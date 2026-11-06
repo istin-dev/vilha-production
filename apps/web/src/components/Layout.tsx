@@ -1,6 +1,6 @@
 import {Notice} from './ui';
 import { NavigationScroll } from './NavigationScroll';
-import { Building2, ChevronDown, Eye, Gift, Heart, LayoutDashboard, LogOut, Mail, Menu, Plus, ShieldCheck, Ticket, UserRound, X } from 'lucide-react';
+import { Building2, ChevronDown, Eye, Gift, Heart, LayoutDashboard, LogOut, Mail, Megaphone, Menu, Plus, ShieldCheck, Ticket, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
@@ -223,6 +223,25 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
   );
 }
 
+/** Admin notice (Settings → Site notice) shown above the header on every page; visitors can hide it for this visit. */
+function SiteNotice() {
+  const { siteNotice } = useConfig();
+  const key = siteNotice ? `vilha-notice-hidden:${siteNotice.text}` : '';
+  const [hidden, setHidden] = useState(() => { try { return Boolean(key && sessionStorage.getItem(key)); } catch { return false; } });
+  useEffect(() => { try { setHidden(Boolean(key && sessionStorage.getItem(key))); } catch { setHidden(false); } }, [key]);
+  if (!siteNotice || hidden) return null;
+  const warning = siteNotice.tone === 'warning';
+  return (
+    <div role="status" className={`border-b ${warning ? 'border-warning/20 bg-warning-soft text-warning' : 'border-info/20 bg-info-soft text-info'}`}>
+      <div className="container-x flex items-start gap-3 py-2.5 text-sm font-semibold">
+        <Megaphone aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        <p className="min-w-0 flex-1 text-ink">{siteNotice.text}</p>
+        <button type="button" className="-my-1 shrink-0 rounded-lg p-1 hover:bg-black/5" aria-label="Hide notice" onClick={() => { try { sessionStorage.setItem(key, '1'); } catch { /* storage blocked */ } setHidden(true); }}><X className="size-4" /></button>
+      </div>
+    </div>
+  );
+}
+
 export function Layout() {
   const {profile,user,refreshAccess,token}=useAuth();
   const location = useLocation();
@@ -242,6 +261,7 @@ export function Layout() {
   return (
     <div className={`flex min-h-dvh flex-col ${tabBar ? 'pb-[calc(60px+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
       <a href="#main" className="skip-link sr-only-focusable">Skip to content</a>
+      <SiteNotice />
       <Header />
       {location.pathname!=='/account-security'&&(profile?.emailVerified===false||profile?.adminMfaRequired&&!profile.mfaAuthenticated)&&<div className="container-x py-3"><Notice tone="warning">{profile.emailVerified===false?'Verify your email to list properties, unlock contacts and purchase credits.':'Complete administrator two-step verification.'} <Link className="link" to="/account-security">Open Account security</Link></Notice></div>}
       <main id="main" className="flex-1">

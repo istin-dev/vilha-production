@@ -261,7 +261,7 @@ describe('Cashfree checkout and verified credit activation',()=>{
   const second=await create();sqlite.prepare("INSERT INTO account_deletions(user_uid,requested_by_uid,requested_at,replacement_email) VALUES('customer','admin',?,'deleted@example.invalid')").run(stamp());await webhook(success(second.orderId,'222'));expect(balance()).toBe(0);expect(sqlite.prepare('SELECT COUNT(*) n FROM subscriptions').get()?.n).toBe(0);
  });
  it('exposes provider references in admin and member history without exposing another member purchases',async()=>{
-  const order=await create();await webhook(success(order.orderId));const admin=(await (await request('/v1/manage/payments','admin')).json() as any).data;expect(admin[0]).toMatchObject({provider:'CASHFREE',provider_order_id:order.orderId,provider_payment_id:'1453995084705707520'});
+  const order=await create();await webhook(success(order.orderId));const admin=(await (await request('/v1/manage/payments','admin')).json() as any).data.items;expect(admin[0]).toMatchObject({provider:'CASHFREE',provider_order_id:order.orderId,provider_payment_id:'1453995084705707520'});
   const own=(await (await request('/v1/me/subscriptions','customer')).json() as any).data;expect(own[0]).toMatchObject({orderId:order.orderId,paymentId:'1453995084705707520',provider:'CASHFREE'});expect((await (await request('/v1/me/subscriptions','owner')).json() as any).data).toHaveLength(0);
  });
 });

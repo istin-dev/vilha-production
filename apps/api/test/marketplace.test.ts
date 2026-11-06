@@ -213,7 +213,7 @@ describe('admin customer credit adjustments',()=>{
   expect((await adjust('customer','ADD',2,operationId,'admin',"Owner's support request")).status).toBe(409);
   expect((await adjust('owner','ADD',3,operationId,'admin',"Owner's support request")).status).toBe(409);
   expect(await balance()).toBe(7);expect(await balance('owner')).toBe(4);
-  const people=(await (await request('/v1/manage/users','admin')).json() as any).data;
+  const people=(await (await request('/v1/manage/users','admin')).json() as any).data.items;
   expect(people.find((p:any)=>p.firebase_uid==='customer').available_credits).toBe(7);
  });
  it('removes available credits across lots without changing expiry or already unlocked properties',async()=>{
@@ -941,7 +941,7 @@ describe('synchronized Firebase and Vilha account deletion',()=>{
   expect(sqlite.prepare("SELECT state FROM properties WHERE id='owned'").get()?.state).toBe('ARCHIVED');expect(sqlite.prepare("SELECT state FROM properties WHERE id='other'").get()?.state).toBe('APPROVED');
   expect(sqlite.prepare("SELECT remaining,revoked_at FROM credit_lots WHERE user_uid='customer'").get()).toMatchObject({remaining:3,revoked_at:expect.any(String)});
   expect(sqlite.prepare('SELECT COUNT(*) n FROM property_unlocks').get()?.n).toBe(1);expect(sqlite.prepare('SELECT COUNT(*) n FROM property_credit_spends').get()?.n).toBe(1);expect(sqlite.prepare('SELECT COUNT(*) n FROM favourites').get()?.n).toBe(0);
-  const people=(await (await request('/v1/manage/users','admin')).json() as any).data;expect(people.some((p:any)=>p.firebase_uid==='customer')).toBe(false);expect(people.some((p:any)=>p.firebase_uid==='owner')).toBe(true);
+  const people=(await (await request('/v1/manage/users','admin')).json() as any).data.items;expect(people.some((p:any)=>p.firebase_uid==='customer')).toBe(false);expect(people.some((p:any)=>p.firebase_uid==='owner')).toBe(true);
   expect((await request('/v1/me','customer')).status).toBe(401);expect((await request('/v1/admin/users/customer/unblock','admin','POST')).status).toBe(409);expect((await request('/v1/manage/users/customer/credits','admin','POST',{operationId:crypto.randomUUID(),action:'ADD',amount:4})).status).toBe(409);
   expect((await remove()).status).toBe(200);expect(firebaseDeletion.remove).toHaveBeenCalledTimes(1);expect(sqlite.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='USER_DELETED'").get()?.n).toBe(1);
   expect((await request('/v1/manage/listings/owned','admin','PATCH',{action:'restore'})).status).toBe(409);expect(()=>sqlite.exec("UPDATE properties SET state='APPROVED' WHERE id='owned'")).toThrow('ACCOUNT_DELETED');
@@ -951,7 +951,7 @@ describe('synchronized Firebase and Vilha account deletion',()=>{
  it('retains a blocked retryable record when Firebase fails, then completes once on retry',async()=>{
   firebaseDeletion.remove.mockRejectedValueOnce(new Error('upstream failed'));expect((await remove()).status).toBe(502);
   expect(sqlite.prepare("SELECT email,status FROM users WHERE firebase_uid='customer'").get()).toMatchObject({email:'customer@example.com',status:'BLOCKED'});expect(sqlite.prepare("SELECT state FROM account_deletions").get()?.state).toBe('PENDING');
-  const people=(await (await request('/v1/manage/users','admin')).json() as any).data;expect(people.find((p:any)=>p.firebase_uid==='customer').deletion_pending).toBe(1);
+  const people=(await (await request('/v1/manage/users','admin')).json() as any).data.items;expect(people.find((p:any)=>p.firebase_uid==='customer').deletion_pending).toBe(1);
   expect((await remove()).status).toBe(200);expect(firebaseDeletion.remove).toHaveBeenCalledTimes(2);expect(sqlite.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='USER_DELETION_STARTED'").get()?.n).toBe(1);expect(sqlite.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action='USER_DELETED'").get()?.n).toBe(1);
  });
  it('cannot recreate a tombstoned UID at the database level',()=>{
@@ -1006,7 +1006,7 @@ describe('main admin manages administrators', () => {
   it('reports the main admin flag on /v1/me and in People', async () => {
     expect(((await (await request('/v1/me', 'admin')).json()) as any).data.isMainAdmin).toBe(true);
     expect(((await (await request('/v1/me', 'customer')).json()) as any).data.isMainAdmin).toBe(false);
-    const people = ((await (await request('/v1/manage/users', 'admin')).json()) as any).data;
+    const people = ((await (await request('/v1/manage/users', 'admin')).json()) as any).data.items;
     expect(people.find((u: any) => u.firebase_uid === 'admin').is_main_admin).toBe(1);
   });
 });

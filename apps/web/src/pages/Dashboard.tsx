@@ -14,7 +14,7 @@ import { useConfig, usePageMeta } from '../lib/hooks';
 import { CreditBalance, dateTime } from '../components/CreditBalance';
 import type { PlanPurchase, Property } from '../types';
 
-type Listing = { id: string; slug: string; title: string; locality: string; state: string; rejection_reason: string | null; price_minor: number; updated_at: string };
+type Listing = { id: string; slug: string; title: string; locality: string; state: string; rejection_reason: string | null; price_minor: number; updated_at: string; views?: number; enquiries?: number; saves?: number; featured_until?: string | null; promoted_until?: string | null };
 type Enquiry = { id: string; title: string; slug: string; message: string; status: string; customer_name: string; owner_name: string; owner_uid: string; customer_uid: string; created_at: string };
 type Data = { saved: Property[]; enquiries: Enquiry[]; listings: Listing[] };
 const emptyData: Data = { saved: [], enquiries: [], listings: [] };
@@ -125,6 +125,7 @@ export function Dashboard() {
             </div>
             <p className="mt-2 truncate font-bold text-ink">{listing.title}</p>
             <p className="text-sm text-muted">{listing.locality} · {money(listing.price_minor)}</p>
+            {listing.state === 'APPROVED' && <p className="mt-1 text-xs font-semibold text-muted">{listing.views ?? 0} view{listing.views === 1 ? '' : 's'} · {listing.enquiries ?? 0} enquir{listing.enquiries === 1 ? 'y' : 'ies'} · {listing.saves ?? 0} save{listing.saves === 1 ? '' : 's'}{listing.featured_until && listing.featured_until > new Date().toISOString() ? ' · Featured' : listing.promoted_until && listing.promoted_until > new Date().toISOString() ? ' · Promoted' : ''}</p>}
             {listing.state === 'REJECTED' && listing.rejection_reason && (
               <p className="mt-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-[#7a1a12]"><strong>Reviewer note:</strong> {listing.rejection_reason}</p>
             )}

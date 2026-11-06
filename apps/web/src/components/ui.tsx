@@ -203,6 +203,8 @@ const statusMap: Record<string, { label: string; tone: string }> = {
   CLOSED: { label: 'Closed', tone: '' },
   NEW: { label: 'New', tone: 'badge-info' },
   HANDLED: { label: 'Handled', tone: 'badge-success' },
+  RESOLVED: { label: 'Resolved', tone: 'badge-success' },
+  DISMISSED: { label: 'Dismissed', tone: '' },
   CUSTOMER: { label: 'Customer', tone: '' },
   OWNER: { label: 'Owner', tone: 'badge-brand' },
   ADMIN: { label: 'Admin', tone: 'badge-dark' },

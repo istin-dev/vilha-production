@@ -234,7 +234,11 @@ referrals.patch('/v1/manage/rewards/:id', async (c) => {
   // After revoking, rebuild the listing's promotion from the rewards still in use. The property is read
   // from the reward row inside the batch, so a redeem racing this cancel is still undone, and stacked
   // rewards keep only the days of those not cancelled (each stacked reward's end already includes earlier ones).
-  const rebuild = (column: string, type: string) => c.env.DB.prepare(`UPDATE properties SET ${column}=(SELECT MAX(promotion_ends_at) FROM owner_rewards WHERE redeemed_property_id=properties.id AND reward_type=? AND status='REDEEMED') WHERE id=(SELECT redeemed_property_id FROM owner_rewards WHERE id=?)`).bind(type, rewardId);
+  // Days granted by an admin (admin_promotions) are kept as well.
+  const rebuild = (column: string, type: string) => c.env.DB.prepare(`UPDATE properties SET ${column}=NULLIF(MAX(
+      COALESCE((SELECT MAX(promotion_ends_at) FROM owner_rewards WHERE redeemed_property_id=properties.id AND reward_type=? AND status='REDEEMED'),''),
+      COALESCE((SELECT MAX(ends_at) FROM admin_promotions WHERE property_id=properties.id AND promotion_type=? AND cancelled_at IS NULL),'')),'')
+    WHERE id=(SELECT redeemed_property_id FROM owner_rewards WHERE id=?)`).bind(type, type, rewardId);
   const [revoked] = await c.env.DB.batch([
     c.env.DB.prepare("UPDATE owner_rewards SET status='REVOKED',revoked_reason=?,updated_at=? WHERE id=? AND status IN ('AVAILABLE','REDEEMED')").bind(reason, stamp, rewardId),
     rebuild('featured_until', 'FEATURED_LISTING'),

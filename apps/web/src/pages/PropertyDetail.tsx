@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { CreditBalance, dateTime } from '../components/CreditBalance';
 import { Gallery } from '../components/Gallery';
+import { ReportListing } from '../components/ReportListing';
 import { ErrorState, Notice, PageLoader, TrustNotice } from '../components/ui';
 import { api, ApiError, errorMessage } from '../lib/api';
 import { AMENITIES, area, availableLabel, date, depositLabel, distanceLabel, facingLabel, floorLabel, money, moneyShort, NEARBY_PLACES, NOT_SPECIFIED, openSidesCountLabel, openSidesLabel, parkingLabel, petsLabel, propertyAgeLabel, purposeLabel, tenantLabel, typeLabel } from '../lib/format';
@@ -217,6 +218,7 @@ export function PropertyDetail() {
           {comparing ? <Check /> : <GitCompareArrows />}{comparing ? 'Added to compare' : 'Add to compare'}
         </button>
       </div>
+      {!property.isOwner && <ReportListing propertyId={property.id} />}
     </div>
   );
 
