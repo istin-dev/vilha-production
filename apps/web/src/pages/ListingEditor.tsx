@@ -6,7 +6,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { PrivateImage } from '../components/PrivateImage';
 import { ConfirmDialog, Modal, Notice, PageLoader, TrustNotice } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
+import { api, ApiError, errorMessage } from '../lib/api';
+import { loadCashfree } from '../lib/checkout';
+import { isDesktopBrowser, PayChoice } from '../components/PayChoice';
 import { AMENITIES, area, availableLabel, depositLabel, distanceLabel, facingLabel, floorLabel, FURNISHING_OPTIONS, HOUSE_FACINGS, money, moneyShort, NEARBY_PLACES, NOT_SPECIFIED, OPEN_SIDES, openSidesCountLabel, openSidesLabel, PARKING_OPTIONS, parkingLabel, petsLabel, PROPERTY_AGES, propertyAgeLabel, SQFT_PER_ACRE, SQFT_PER_CENT, TENANT_PREFERENCES, tenantLabel, typeLabel } from '../lib/format';
 import { useConfig, usePageMeta } from '../lib/hooks';
 import { PHOTO_CATEGORIES, photoCategoryLabel } from '../lib/photoCategories';
@@ -25,6 +27,7 @@ type Form = LandForm & {
   nearby: Record<string, string>;
   description: string; address: string; phone: string; latitude:string; longitude:string;
 };
+type PackStatus = { enabled: boolean; required: boolean; covered: boolean; remaining: number; planId?: string; feeMinor?: number };
 type LocalPhoto = { key: string; file: File; preview: string; uploadedId?: string; lowResolution?: boolean; category:string };
 type SavedPhoto = { id: string; status: string; width?: number | null; height?: number | null; category?:string };
 type ListingDetail = {
@@ -79,7 +82,7 @@ export function ListingEditor() {
   const draftKey = `vilha-draft-${user?.uid || 'guest'}-${editId || 'new'}`;
   usePageMeta(editId ? 'Edit listing' : 'List your property', undefined, { noindex: true });
 
-  const [step, setStep] = useState<Step>('basics');
+  const [step, setStep] = useState<Step>(params.get('step') === 'review' ? 'review' : 'basics');
   const [form, setForm] = useState<Form>(emptyForm);
   const [propertyId, setPropertyId] = useState('');
   const [listingState, setListingState] = useState('');
@@ -98,6 +101,15 @@ export function ListingEditor() {
   const [dragging, setDragging] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [localities, setLocalities] = useState<string[]>([]);
+  const [packStatus, setPackStatus] = useState<PackStatus | null>(null);
+  const [feeDue, setFeeDue] = useState(false);
+  const [packChoice, setPackChoice] = useState<{ id: string; name: string; priceMinor: number } | null>(null);
+  const [packBusy, setPackBusy] = useState('');
+  const [packMessage, setPackMessage] = useState('');
+  const [packOrder, setPackOrder] = useState('');
+  const [submitAfterPayment, setSubmitAfterPayment] = useState(false);
+  const handledReturn = useRef('');
+  const returnOrder = params.get('cashfree_order_id') || '';
 
   useEffect(() => { photosRef.current = photos; }, [photos]);
   useEffect(() => () => photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.preview)), []);
@@ -304,12 +316,124 @@ export function ListingEditor() {
       await refresh();
       setSuccess('Draft saved to your account. You can finish it later from My listings.');
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'OWNER_PACK_REQUIRED') { setFeeDue(true); return; }
       setError(errorMessage(err));
     } finally {
       setBusy(false);
       setProgress('');
     }
   };
+
+  // Checkout closing is not proof of payment: only the server's confirmed status submits the listing.
+  const confirmPack = async (orderId: string) => {
+    setPackBusy('checking');
+    setPackMessage('');
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt) await new Promise((resolve) => window.setTimeout(resolve, 5000));
+        const result = await api<{ status: string; active: boolean }>(`/v1/payments/${encodeURIComponent(orderId)}/status`, { signal: AbortSignal.timeout(12000) }, await token());
+        if (result.active) {
+          setPackOrder('');
+          setPackChoice(null);
+          setStep('review');
+          setSubmitAfterPayment(true);
+          return;
+        }
+        if (result.status === 'FAILED' || result.status === 'REFUNDED') {
+          setPackOrder('');
+          setPackMessage('This payment did not complete. You can try again. If you were debited, contact support.');
+          return;
+        }
+      }
+      setPackMessage('Payment is not confirmed yet. If money was debited, do not pay again: tap Check payment in a moment. If you cancelled, you can pay again when ready.');
+    } catch {
+      setPackMessage('We could not confirm this payment right now. If money was debited, do not pay again: tap Check payment in a moment.');
+    } finally {
+      setPackBusy('');
+    }
+  };
+
+  const payFee = async (plan: { id: string; name: string; priceMinor: number }, choiceMade = false) => {
+    if (!choiceMade && isDesktopBrowser()) { setPackChoice(plan); return; }
+    setPackBusy(plan.id);
+    setPackMessage('');
+    try {
+      const order = await api<{ orderId: string; paymentSessionId: string; mode: 'sandbox' | 'production' }>('/v1/payments/order', { method: 'POST', body: JSON.stringify({ planId: plan.id, propertyId }) }, await token());
+      setPackOrder(order.orderId);
+      await loadCashfree();
+      if (!window.Cashfree) throw new Error('Secure checkout is unavailable.');
+      const redirectTarget = window.matchMedia('(min-width: 768px)').matches ? '_self' : '_modal';
+      // The hosted page returns to ?edit=<id>; the listing is safe on the server, so drop the new-listing copy.
+      if (redirectTarget === '_self' && !editId) storageRemove(draftKey);
+      const result = await window.Cashfree({ mode: order.mode }).checkout({ paymentSessionId: order.paymentSessionId, redirectTarget });
+      if (redirectTarget === '_self' && !result?.paymentDetails) {
+        if (result?.error) throw new Error(result.error.message || 'Checkout could not open. Please try again.');
+        return;
+      }
+      if (result?.error || !result?.paymentDetails) { setPackMessage('Checkout closed. If you paid, tap Check payment.'); return; }
+      await confirmPack(order.orderId);
+    } catch (err) {
+      setPackMessage(errorMessage(err));
+    } finally {
+      setPackBusy((current) => (current === plan.id ? '' : current));
+    }
+  };
+
+  // Runs after the draft is saved, so the listing id is current.
+  useEffect(() => {
+    if (!feeDue || busy || !propertyId) return;
+    setFeeDue(false);
+    void (async () => {
+      try {
+        const status = await api<PackStatus>(`/v1/me/owner-pack?propertyId=${encodeURIComponent(propertyId)}`, { cache: 'no-store' }, await token());
+        setPackStatus(status);
+        if (!status.planId || !status.feeMinor || !config.paymentsEnabled || config.paymentProvider !== 'CASHFREE') {
+          setError('Your listing is saved as a draft, but online payment is not available right now. Please try again later or contact Vilha support.');
+          return;
+        }
+        await payFee({ id: status.planId, name: 'Listing fee', priceMinor: status.feeMinor });
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feeDue, busy, propertyId]);
+
+  useEffect(() => {
+    if (step !== 'review' || !user) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const status = await api<PackStatus>(`/v1/me/owner-pack${propertyId ? `?propertyId=${encodeURIComponent(propertyId)}` : ''}`, { cache: 'no-store' }, await token());
+        if (alive) setPackStatus(status);
+      } catch {
+        if (alive) setPackStatus(null);
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, user?.uid, propertyId, packOrder]);
+
+  // Back from the hosted payment page. The URL only triggers a server status check.
+  useEffect(() => {
+    if (!returnOrder || !user || initialising || handledReturn.current === returnOrder) return;
+    handledReturn.current = returnOrder;
+    setStep('review');
+    setConsent(true);
+    setPackOrder(returnOrder);
+    navigate(editId ? `/list-property?edit=${encodeURIComponent(editId)}` : '/list-property', { replace: true });
+    void confirmPack(returnOrder);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnOrder, user, initialising]);
+
+  useEffect(() => {
+    if (!submitAfterPayment || initialising || busy) return;
+    setSubmitAfterPayment(false);
+    setConsent(true);
+    if (problems.length === 0 && /^[6-9]\d{9}$/.test(form.phone)) void save(true);
+    else setSuccess('Payment received. Complete the details below and tap Submit for review. You will not be charged again.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitAfterPayment, initialising, busy]);
 
   const deleteSaved = async (imageId: string) => {
     setError('');
@@ -372,7 +496,7 @@ export function ListingEditor() {
       </div>
       <p className="eyebrow">{editId ? 'Edit listing' : 'New listing'}</p>
       <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">{editId ? 'Update your property' : 'List your property'}</h1>
-      <p className="mt-1.5 text-muted">{config.ownerListingLimitEnabled ? `Free for up to ${config.ownerFreeQuota} active listings.` : 'Listing is free — add as many houses and plots as you like.'} Every listing is reviewed before it goes live.</p>
+      <p className="mt-1.5 text-muted">{config.ownerPackEnabled ? `Listing fee: ${money(config.ownerListingFeeMinor ?? 0)}, paid when you submit.` : config.ownerListingLimitEnabled ? `Free for up to ${config.ownerFreeQuota} active listings.` : 'Listing is free — add as many houses and plots as you like.'} Every listing is reviewed before it goes live.</p>
       {profile?.listingRestricted && <Notice tone="error" className="mt-6">Listing properties has been turned off for your account by the Vilha team. <Link to="/contact" className="link">Contact support</Link></Notice>}
 
       {rejection && listingState === 'REJECTED' && <Notice tone="warning" className="mt-6"><strong>Changes requested:</strong> {rejection}</Notice>}
@@ -692,6 +816,17 @@ export function ListingEditor() {
                   </span>
                   <span className="help">Shown to people who can view this property in full.</span>
                 </label>
+                {packStatus?.enabled && (
+                  <Notice tone={packStatus.required ? 'info' : 'success'} className="mt-5">
+                    {packStatus.covered ? 'No payment is needed for this listing.' : packStatus.remaining > 0 ? `You have already paid for ${packStatus.remaining} listing${packStatus.remaining === 1 ? '' : 's'}. Submitting this one uses 1.` : `Listing fee: ${money(packStatus.feeMinor ?? 0)}, taxes included. Pay now and your listing goes to the Vilha team for review. If we ask for changes, you can fix it and submit again without paying again.`}
+                  </Notice>
+                )}
+                {(packOrder || packMessage) && (
+                  <Notice tone="warning" className="mt-5">
+                    {packBusy === 'checking' ? <span className="flex items-center gap-2"><span className="spinner" />Checking your payment…</span> : packMessage}
+                    {packOrder && packBusy !== 'checking' && <button type="button" className="btn btn-outline btn-sm mt-3 block" onClick={() => void confirmPack(packOrder)}>Check payment</button>}
+                  </Notice>
+                )}
                 <label className="mt-6 flex gap-3 rounded-2xl border border-line p-4 text-sm leading-relaxed text-muted">
                   <input type="checkbox" className="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                   <span>I confirm I own this property or am authorised to advertise it, and that the details and photos are accurate. I agree to the <Link to="/terms" className="link">Terms of use</Link>.</span>
@@ -707,7 +842,7 @@ export function ListingEditor() {
                 {stepIndex < steps.length - 1 ? (
                   <button type="button" className="btn btn-primary flex-1 sm:flex-none" disabled={busy} onClick={() => setStep(steps[stepIndex + 1]!.id)}>Continue<ArrowRight /></button>
                 ) : (
-                  <button type="button" className="btn btn-accent flex-1 sm:flex-none" disabled={busy || !consent || problems.length > 0} onClick={() => save(true)}><CheckCircle2 />Submit for review</button>
+                  <button type="button" className="btn btn-accent flex-1 sm:flex-none" disabled={busy || Boolean(packBusy) || !consent || problems.length > 0} onClick={() => save(true)}>{packBusy ? <span className="spinner" /> : <CheckCircle2 />}{packStatus?.required ? `Pay ${money(packStatus.feeMinor ?? 0)} & submit` : 'Submit for review'}</button>
                 )}
               </div>
             </div>
@@ -757,6 +892,7 @@ export function ListingEditor() {
           <p className="mt-4 text-sm text-muted">If we need changes, you’ll see a note on the listing. Fix it and tap Submit again.</p>
         </Modal>
       )}
+      {packChoice && <PayChoice plan={packChoice} email={profile?.email ?? user?.email} listingLink={`${window.location.origin}/list-property?edit=${encodeURIComponent(propertyId)}&step=review`} onClose={() => setPackChoice(null)} onCard={() => { const plan = packChoice; setPackChoice(null); void payFee(plan, true); }} />}
       {removePhoto && (
         <ConfirmDialog title="Remove this photo?" description="The photo will be deleted from this listing." confirmLabel="Remove photo" onClose={() => setRemovePhoto(null)} onConfirm={() => deleteSaved(removePhoto)} />
       )}

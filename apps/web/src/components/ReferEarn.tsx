@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { api, errorMessage } from '../lib/api';
 import { date } from '../lib/format';
+import { useConfig } from '../lib/hooks';
 import { EmptyState, ErrorState, Modal, Notice, PageLoader } from './ui';
 
 type Milestone = { referrals_required: number; reward_type: RewardType; promotion_days: number; redeem_within_days: number | null };
@@ -30,6 +31,7 @@ const rewardStatus: Record<Reward['status'], { label: string; tone: string }> = 
 };
 
 export function ReferEarn() {
+  const { ownerPackEnabled } = useConfig();
   const { token } = useAuth();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
@@ -48,7 +50,7 @@ export function ReferEarn() {
   if (error && !data) return <div className="rounded-2xl border border-line bg-white"><ErrorState message={error} onRetry={load} title="Refer & Earn could not load" /></div>;
   if (!data) return <PageLoader label="Loading Refer & Earn…" />;
 
-  const shareText = `I list my property on Vilha.in. Owners can list houses and land in Villupuram for free and reach buyers and tenants directly. Join with my link: ${data.link}`;
+  const shareText = `I list my property on Vilha.in. Owners can list houses and land in Villupuram${ownerPackEnabled ? '' : ' for free'} and reach buyers and tenants directly. Join with my link: ${data.link}`;
   const copy = async () => {
     try { await navigator.clipboard.writeText(data.link); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { setNotice('Copy did not work. Press and hold the link to copy it.'); }
   };

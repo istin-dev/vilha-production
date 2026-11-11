@@ -274,7 +274,7 @@ for (const viewport of viewports) {
     await page.getByLabel('Email *').fill('qa-visitor@example.com');
     await page.getByLabel('Message *').fill(`Local QA message from the ${tag} layout check.`);
     const whatsapp = page.getByRole('link', { name: 'Chat on WhatsApp' });
-    assert.match(await whatsapp.getAttribute('href'), /^https:\/\/wa\.me\/919994115566\?text=Hi%20Vilha/);
+    assert.match(await whatsapp.getAttribute('href'), /^https:\/\/wa\.me\/917338940703\?text=Hi%20Vilha/);
     assert.equal(await whatsapp.getAttribute('target'), '_blank');
     await page.getByRole('button', { name: 'Send message' }).click();
     // The contact endpoint allows 5 messages per hour per connection; repeated QA runs may hit that limit.

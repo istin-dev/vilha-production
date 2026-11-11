@@ -4,7 +4,7 @@ export const business = {
   legalName: 'THANGARAJ DANIELAPPAJIKANAGARAJ',
   address: '6 Kesavan Street, Near LIC, Villupuram, Villupuram District, Tamil Nadu 605602, India',
   grievanceName: 'THANGARAJ DANIELAPPAJIKANAGARAJ (proprietor)',
-  email: 'vilha.in.official@gmail.com', phone: '+91 99941 15566',
+  email: 'vilha.in.official@gmail.com', phone: '+91 73389 40703',
   hours: 'Monday to Saturday, 9:00 AM to 6:00 PM IST',
 };
 export type PolicyKind = 'about' | 'privacy' | 'terms' | 'refund' | 'delivery';

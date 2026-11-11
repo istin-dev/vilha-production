@@ -124,6 +124,110 @@ describe('production launch safeguards', () => {
     expect(sqlite.prepare("SELECT COUNT(*) n FROM properties WHERE owner_uid='owner'").get()?.n).toBe(3);
   });
 
+  describe('listing fee at final submit', () => {
+    const submitted = { ...listing, submit: true };
+    const FEE = 'owner-listing-fee';
+    const enablePayments = () => Object.assign(env, { PAYMENT_CHECKOUT_ENABLED: 'true', RAZORPAY_KEY_ID: 'rzp_fixture', RAZORPAY_KEY_SECRET: 'fixture' });
+    const grant = (id = 'sub-one', total = 1) => { const time = stamp(), expires = new Date(Date.now() + 86400000).toISOString(); sqlite.prepare("INSERT INTO subscriptions(id,user_uid,plan_id,allowance_total,allowance_used,starts_at,expires_at,status,created_at,updated_at) VALUES(?,'owner',?,?,0,?,?,'ACTIVE',?,?)").run(id, FEE, total, time, expires, time, time); };
+    const turnOn = async (fee = 9900) => { enablePayments(); expect((await request('/v1/manage/settings', 'admin', 'PATCH', { owner_pack_enabled: true, owner_listing_fee_minor: fee })).status).toBe(200); };
+    const draft = async () => ((await (await request('/v1/owner/properties', 'owner', 'POST', listing)).json()) as any).data.id as string;
+    const used = (id = 'sub-one') => sqlite.prepare('SELECT allowance_used used FROM subscriptions WHERE id=?').get(id)?.used;
+    const state = (id: string) => sqlite.prepare('SELECT state FROM properties WHERE id=?').get(id)?.state;
+
+    it('stays free and unchanged until an admin turns it on', async () => {
+      const id = await draft();
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)).status).toBe(200);
+      expect(state(id)).toBe('PENDING_REVIEW');
+      expect(((await (await request('/v1/me/owner-pack', 'owner')).json()) as any).data).toMatchObject({ enabled: false, required: false });
+    });
+
+    it('needs payments and an amount, rejects bad amounts and non-admins', async () => {
+      expect((await request('/v1/manage/settings', 'admin', 'PATCH', { owner_pack_enabled: true, owner_listing_fee_minor: 9900 })).status).toBe(409);
+      enablePayments();
+      expect((await request('/v1/manage/settings', 'admin', 'PATCH', { owner_pack_enabled: true })).status).toBe(400);
+      expect((await request('/v1/manage/settings', 'admin', 'PATCH', { owner_pack_enabled: true, owner_listing_fee_minor: 0 })).status).toBe(400);
+      expect((await request('/v1/manage/settings', 'admin', 'PATCH', { owner_pack_enabled: true, owner_listing_fee_minor: '99' })).status).toBe(400);
+      expect((await request('/v1/manage/settings', 'owner', 'PATCH', { owner_pack_enabled: true, owner_listing_fee_minor: 9900 })).status).toBe(403);
+      expect((await request('/v1/manage/settings', 'admin', 'PATCH', { owner_pack_enabled: true, owner_listing_limit_enabled: true, owner_listing_fee_minor: 9900 })).status).toBe(409);
+      await turnOn();
+      expect(((await (await request('/v1/config')).json()) as any).data).toMatchObject({ ownerPackEnabled: true, ownerListingFeeMinor: 9900 });
+    });
+
+    it('keeps the fee off the Plans page and admin plan list, and follows price changes', async () => {
+      await turnOn();
+      expect(((await (await request('/v1/plans')).json()) as any).data.some((p: any) => p.id === FEE || p.audience === 'OWNER')).toBe(false);
+      expect(((await (await request('/v1/manage/plans', 'admin')).json()) as any).data.some((p: any) => p.id === FEE)).toBe(false);
+      await turnOn(14900);
+      expect(sqlite.prepare('SELECT price_minor price,listing_allowance listings FROM plans WHERE id=?').get(FEE)).toMatchObject({ price: 14900, listings: 1 });
+      expect(sqlite.prepare("SELECT COUNT(*) n FROM plans WHERE id=?").get(FEE)?.n).toBe(1);
+      expect((await request(`/v1/manage/plans/${FEE}`, 'admin', 'DELETE')).status).toBe(409);
+      expect((await request(`/v1/manage/plans/${FEE}`, 'admin', 'PATCH', { name: 'Cheap', description: '', priceMinor: 100, durationDays: 1, active: true })).status).toBe(409);
+    });
+
+    it('saves the draft but asks for payment at submit, then charges one listing once', async () => {
+      await turnOn();
+      const id = await draft();
+      expect(state(id)).toBe('DRAFT');
+      expect(((await (await request(`/v1/me/owner-pack?propertyId=${id}`, 'owner')).json()) as any).data).toMatchObject({ enabled: true, required: true, remaining: 0, planId: FEE, feeMinor: 9900 });
+      const blocked = await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted);
+      expect(blocked.status).toBe(402);
+      expect(((await blocked.json()) as any).error.code).toBe('OWNER_PACK_REQUIRED');
+      expect(state(id)).toBe('DRAFT');
+      expect((await request('/v1/owner/properties', 'owner', 'POST', submitted)).status).toBe(402);
+      grant();
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)).status).toBe(200);
+      expect(state(id)).toBe('PENDING_REVIEW');
+      expect(used()).toBe(1);
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', listing)).status).toBe(200);
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)).status).toBe(200);
+      expect(used()).toBe(1);
+      const next = await draft();
+      expect((await request(`/v1/owner/properties/${next}`, 'owner', 'PUT', submitted)).status).toBe(402);
+    });
+
+    it('never charges a listing submitted before the fee was turned on', async () => {
+      const id = await draft();
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)).status).toBe(200);
+      await turnOn();
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', listing)).status).toBe(200);
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)).status).toBe(200);
+      expect(state(id)).toBe('PENDING_REVIEW');
+    });
+
+    it('lets only one of two listings take the last paid listing and charges once under double submit', async () => {
+      await turnOn();
+      grant();
+      const [a, b] = [await draft(), await draft()];
+      const racing = await Promise.all([a, b].map((id) => request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)));
+      expect(racing.map((r) => r.status).sort()).toEqual([200, 402]);
+      expect(used()).toBe(1);
+      grant('sub-two', 5);
+      const c = await draft();
+      const doubled = await Promise.all([1, 2].map(() => request(`/v1/owner/properties/${c}`, 'owner', 'PUT', submitted)));
+      expect(doubled.every((r) => r.status === 200)).toBe(true);
+      expect(used('sub-two')).toBe(1);
+    });
+
+    it('ignores expired payments and another owner\'s payment', async () => {
+      await turnOn();
+      grant();
+      sqlite.prepare("UPDATE subscriptions SET expires_at='2020-01-01T00:00:00.000Z' WHERE id='sub-one'").run();
+      const id = await draft();
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)).status).toBe(402);
+      grant('sub-other');
+      sqlite.prepare("UPDATE subscriptions SET user_uid='customer' WHERE id='sub-other'").run();
+      expect((await request(`/v1/owner/properties/${id}`, 'owner', 'PUT', submitted)).status).toBe(402);
+      expect(used('sub-other')).toBe(0);
+    });
+
+    it('does not sell a cheaper leftover owner plan in place of the fee', async () => {
+      await turnOn();
+      const time = stamp();
+      sqlite.prepare("INSERT INTO plans(id,name,description,price_minor,listing_allowance,duration_days,access_mode,active,created_at,updated_at) VALUES('old-pack','Old pack','Old',100,5,30,'LISTING_ALLOWANCE',1,?,?)").run(time, time);
+      expect((await request('/v1/payments/order', 'owner', 'POST', { planId: 'old-pack' })).status).toBe(409);
+    });
+  });
+
   it('searches long Unicode localities and literal wildcard characters safely', async () => {
     const locality = 'விழுப்புரம்'.repeat(5);
     addProperty('unicode', { locality });addProperty('literal', { locality: 'Area 100%_road' });addProperty('other');

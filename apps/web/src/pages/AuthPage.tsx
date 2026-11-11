@@ -5,7 +5,7 @@ import { authErrorMessage, useAuth } from '../AuthContext';
 import { Brand } from '../components/Brand';
 import { Notice } from '../components/ui';
 import { firebaseConfigured } from '../firebase';
-import { usePageMeta } from '../lib/hooks';
+import { useConfig, usePageMeta } from '../lib/hooks';
 import { pendingReferral } from '../lib/referral';
 
 type Mode = 'login' | 'register' | 'reset';
@@ -25,6 +25,7 @@ function GoogleIcon() {
 }
 
 export function AuthPage({ mode = 'login' }: { mode?: Mode }) {
+  const { ownerPackEnabled } = useConfig();
   const { user, profile, loading, accountError, signIn, register, resetPassword, google } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -87,7 +88,7 @@ export function AuthPage({ mode = 'login' }: { mode?: Mode }) {
           <Brand inverse tagline />
           <h2 className="mt-8 max-w-md text-4xl font-extrabold leading-tight !text-white">Property, without the runaround.</h2>
           <ul className="mt-6 space-y-3 text-white/80">
-            {['Talk directly to property owners', 'Save and compare your shortlist', 'List your own property for free'].map((item) => (
+            {['Talk directly to property owners', 'Save and compare your shortlist', ownerPackEnabled ? 'List your own property' : 'List your own property for free'].map((item) => (
               <li key={item} className="flex items-center gap-3"><CheckCircle2 className="size-5 text-[#5fe0c8]" />{item}</li>
             ))}
           </ul>

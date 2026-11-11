@@ -2,6 +2,7 @@ import { ArrowRight, Coins, Home, KeyRound, LandPlot, ListPlus, PlayCircle, type
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
+import { useConfig } from '../lib/hooks';
 import { Modal } from './ui';
 
 const seenKey = (uid: string) => `vilha-welcome-seen:${uid}`;
@@ -10,6 +11,7 @@ const quietPaths = [/^\/list-property/, /^\/admin/, /^\/account-security/, /^\/l
 
 /** One-time "what would you like to do?" guide shown after a member's first sign-in on this device. */
 export function WelcomeSheet() {
+  const { ownerPackEnabled } = useConfig();
   const { user, profile, access } = useAuth();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -32,7 +34,7 @@ export function WelcomeSheet() {
     { to: '/properties?purpose=SALE&type=House', label: 'Buy a house', hint: 'Homes for sale', icon: Home },
     { to: '/properties?purpose=RENT&type=House', label: 'Rent a house', hint: 'Homes for rent', icon: KeyRound },
     { to: '/properties?purpose=SALE&type=Plot', label: 'Buy land', hint: 'Plots and farm land', icon: LandPlot },
-    { to: '/list-property', label: 'List my property', hint: 'Sell or rent it out, free', icon: ListPlus },
+    { to: '/list-property', label: 'List my property', hint: ownerPackEnabled ? 'Sell or rent it out' : 'Sell or rent it out, free', icon: ListPlus },
   ];
 
   return (

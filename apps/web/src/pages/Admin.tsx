@@ -369,7 +369,7 @@ export function Admin() {
                   </div>
                   <p className="mt-3 whitespace-pre-line rounded-xl bg-canvas p-4 text-[15px] leading-relaxed">{m.message}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <a className="btn btn-primary btn-sm" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: your message to Vilha')}&body=${encodeURIComponent(`Hi ${m.name.split(' ')[0]},\n\nThank you for contacting Vilha.\n\n\n\n— Vilha support\nvilha.in · +91 99941 15566\n\n> ${m.message.split('\n').join('\n> ')}`)}`}><Mail />Reply by email</a>
+                    <a className="btn btn-primary btn-sm" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: your message to Vilha')}&body=${encodeURIComponent(`Hi ${m.name.split(' ')[0]},\n\nThank you for contacting Vilha.\n\n\n\n— Vilha support\nvilha.in · +91 73389 40703\n\n> ${m.message.split('\n').join('\n> ')}`)}`}><Mail />Reply by email</a>
                     {m.phone && (() => {
                       const digits = m.phone.replace(/\D/g, '').replace(/^0+/, '');
                       const wa = digits.length === 10 ? `91${digits}` : digits;
@@ -385,16 +385,16 @@ export function Admin() {
           {tab === 'plans' && (
             <div className="space-y-10">
               <section className="panel"><h2 className="text-xl font-bold">Free account</h2><p className="mt-2">{data.settings.initial_property_credits??4} initial credits for each new user.</p><p className="mt-2 text-sm text-muted">Mark individual properties FREE in Listings. FREE properties never spend credits.</p><button type="button" className="btn btn-outline mt-3" onClick={()=>select('settings')}>Edit initial credits</button></section>
-              {(['CUSTOMER', 'OWNER'] as const).map((audience) => {
-                const rows = data.plans.filter((p) => (audience === 'OWNER') === (p.access_mode === 'LISTING_ALLOWANCE'));
+              {(['CUSTOMER'] as const).map((audience) => {
+                const rows = data.plans.filter((p) => p.access_mode !== 'LISTING_ALLOWANCE');
                 return (
                   <section key={audience}>
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <div>
-                        <h2 className="text-xl font-bold">{audience === 'CUSTOMER' ? 'Plans for buyers and tenants' : 'Plans for owners'}</h2>
-                        <p className="mt-1 text-sm text-muted">{audience === 'CUSTOMER' ? 'Credit packs. Buyers spend credits to unlock a property; unused credits expire when the pack’s time runs out.' : data.settings.owner_listing_limit_enabled === true ? 'Extra listings on top of the free allowance. Shown to owners now.' : 'Extra listings for owners. Owners only see these when “Limit owner listings” is turned on in Settings.'}</p>
+                        <h2 className="text-xl font-bold">Plans for buyers and tenants</h2>
+                        <p className="mt-1 text-sm text-muted">Credit packs. Buyers spend credits to unlock a property; unused credits expire when the pack’s time runs out.</p>
                       </div>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setPlanEdit({ audience })}><Plus />New {audience === 'CUSTOMER' ? 'customer' : 'owner'} plan</button>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setPlanEdit({ audience })}><Plus />New customer plan</button>
                     </div>
                     {rows.length ? (
                       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -402,7 +402,7 @@ export function Admin() {
                           <article key={p.id} className="panel flex flex-col">
                             <div className="flex items-center justify-between gap-2"><h3 className="text-lg font-bold">{p.name}</h3><StatusBadge value={p.active ? 'ACTIVE' : 'INACTIVE'} /></div>
                             <p className="mt-3 text-2xl font-extrabold">{p.price_minor ? money(p.price_minor) : 'Free'}</p>
-                            <p className="mt-1 text-sm text-muted">{p.access_mode === 'LIMITED_PROPERTIES' ? `${data.settings.customer_free_unlocks ?? 5} free-to-view properties` : p.access_mode === 'PROPERTY_CREDITS' ? `${p.credit_limit} property credits - ${p.duration_days*24} hours - taxes included` : p.access_mode === 'UNLIMITED_PROPERTIES' ? `Unlimited for ${p.duration_days} days` : `${p.listing_allowance ?? 1} extra listings · ${p.duration_days} days`}</p>
+                            <p className="mt-1 text-sm text-muted">{p.access_mode === 'LIMITED_PROPERTIES' ? `${data.settings.customer_free_unlocks ?? 5} free-to-view properties` : p.access_mode === 'PROPERTY_CREDITS' ? `${p.credit_limit} property credits - ${p.duration_days*24} hours - taxes included` : p.access_mode === 'UNLIMITED_PROPERTIES' ? `Unlimited for ${p.duration_days} days` : `${p.listing_allowance ?? 1} listing${(p.listing_allowance ?? 1) === 1 ? '' : 's'} · use within ${p.duration_days} days · taxes included`}</p>
                             <p className="mt-3 flex-1 text-sm text-muted">{p.description}</p>
                             {Boolean(p.purchases) && <p className="mt-3 text-xs text-subtle">{p.purchases} purchase{p.purchases === 1 ? '' : 's'} — can be turned off but not deleted</p>}
                             <div className="mt-5 flex flex-wrap gap-2">
@@ -589,7 +589,7 @@ function PlanEditor({ plan, busy, onClose, onSave }: { plan: Plan | NewPlan; bus
   const free = existing?.access_mode === 'LIMITED_PROPERTIES';
   const [form, setForm] = useState({
     name: existing?.name ?? '', description: existing?.description ?? '', price: existing ? String(existing.price_minor / 100) : '',
-    days: existing ? String(existing.duration_days) : '30', allowance: String(existing?.listing_allowance ?? 5), contacts:String(existing?.credit_limit??5), active: existing ? Boolean(existing.active) : true,
+    days: existing ? String(existing.duration_days) : '30', allowance: String(existing?.listing_allowance ?? 1), contacts:String(existing?.credit_limit??5), active: existing ? Boolean(existing.active) : true,
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -597,16 +597,16 @@ function PlanEditor({ plan, busy, onClose, onSave }: { plan: Plan | NewPlan; bus
     void onSave(existing ? body : { ...body, audience });
   };
   return (
-    <Modal title={existing ? `Edit ${existing.name}` : audience === 'OWNER' ? 'New owner plan' : 'New customer plan'} description={audience === 'OWNER' ? 'Owners pay for extra active listings.' : 'Customers purchase property credits. A property unlock includes its photos and contact details. Prices include all applicable taxes.'} onClose={() => { if (!busy) onClose(); }}>
+    <Modal title={existing ? `Edit ${existing.name}` : audience === 'OWNER' ? 'New owner pack' : 'New customer plan'} description={audience === 'OWNER' ? 'Set the price, how many listings it covers and how long it can be used. Prices include all applicable taxes.' : 'Customers purchase property credits. A property unlock includes its photos and contact details. Prices include all applicable taxes.'} onClose={() => { if (!busy) onClose(); }}>
       <form onSubmit={submit} className="grid gap-4">
-        <label><span className="label">Name</span><input className="field" required minLength={2} maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={audience === 'OWNER' ? 'e.g. Owner Plus' : 'e.g. Gold'} /></label>
+        <label><span className="label">Name</span><input className="field" required minLength={2} maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={audience === 'OWNER' ? 'e.g. Single listing' : 'e.g. Gold'} /></label>
         <label><span className="label">Description</span><textarea className="field" maxLength={1000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
         <div className="grid grid-cols-2 gap-4">
           <label><span className="label">Price (₹)</span><input className="field" type="number" required min={free ? 0 : 1} step="0.01" disabled={free} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></label>
           <label><span className="label">Validity (days)</span><input className="field" type="number" required min={1} max={3650} disabled={free} value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })} /></label>
         </div>
         {audience === 'CUSTOMER' && !free && <label><span className="label">Property credits</span><input className="field" type="number" min={1} max={1000} required value={form.contacts} onChange={e=>setForm({...form,contacts:e.target.value})}/></label>}
-        {audience === 'OWNER' && <label><span className="label">Extra listings included</span><input className="field" type="number" required min={1} max={1000} value={form.allowance} onChange={(e) => setForm({ ...form, allowance: e.target.value })} /></label>}
+        {audience === 'OWNER' && <label><span className="label">Listings included</span><input className="field" type="number" required min={1} max={1000} value={form.allowance} onChange={(e) => setForm({ ...form, allowance: e.target.value })} /></label>}
         {free ? <p className="help">This is a retired plan kept for history. Mark individual properties FREE in Listings.</p> : (
           <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" className="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />Offered to {audience === 'OWNER' ? 'owners' : 'customers'} now</label>
         )}
@@ -631,8 +631,8 @@ function SettingsForm({ settings, busy, onSave }: { settings: Settings; busy: bo
     max_owner_listings:String(settings.max_owner_listings??50),
     max_owner_upload_mb:String(Number(settings.max_owner_upload_bytes??50000000)/1000000),
     max_total_upload_mb:String(Number(settings.max_total_upload_bytes??350000000)/1000000),
-    owner_listing_limit_enabled: settings.owner_listing_limit_enabled === true,
-    owner_free_quota: String(settings.owner_free_quota ?? 5),
+    owner_pack_enabled: settings.owner_pack_enabled === true,
+    owner_listing_fee: settings.owner_listing_fee_minor ? String(Number(settings.owner_listing_fee_minor) / 100) : '',
     public_cover_photo: true,
     site_notice: String(settings.site_notice ?? ''),
     site_notice_enabled: settings.site_notice_enabled === true,
@@ -647,7 +647,7 @@ function SettingsForm({ settings, busy, onSave }: { settings: Settings; busy: bo
       contact_retention_days:Number(form.contact_retention_days),initial_property_credits:Number(form.initial_property_credits),free_photo_count:Number(form.free_photo_count),district: form.district.trim(), max_property_images: Number(form.max_property_images),
       max_owner_drafts:Number(form.max_owner_drafts),max_owner_listings:Number(form.max_owner_listings),
       max_owner_upload_bytes:Math.round(Number(form.max_owner_upload_mb)*1000000),max_total_upload_bytes:Math.round(Number(form.max_total_upload_mb)*1000000),
-      owner_listing_limit_enabled: form.owner_listing_limit_enabled, owner_free_quota: Number(form.owner_free_quota), public_cover_photo: form.public_cover_photo,
+      owner_pack_enabled: form.owner_pack_enabled, owner_listing_limit_enabled: false, ...(form.owner_listing_fee.trim() ? { owner_listing_fee_minor: Math.round(Number(form.owner_listing_fee) * 100) } : {}), public_cover_photo: form.public_cover_photo,
       site_notice: form.site_notice.trim(), site_notice_enabled: form.site_notice_enabled && Boolean(form.site_notice.trim()), site_notice_tone: form.site_notice_tone,
     });
   };
@@ -683,15 +683,16 @@ function SettingsForm({ settings, busy, onSave }: { settings: Settings; busy: bo
         </div>
       </section>
       <section>
-        <h2 className="text-lg font-bold">Owners</h2>
+        <h2 className="text-lg font-bold">Listing fee</h2>
+        <p className="help">One fee for each new property. It is not shown on the Plans page. Owners pay when they tap submit on the last step.</p>
         <label className="mt-4 flex gap-3 rounded-2xl border border-line p-4">
-          <input type="checkbox" className="checkbox" checked={form.owner_listing_limit_enabled} onChange={(e) => setForm({ ...form, owner_listing_limit_enabled: e.target.checked })} />
-          <span><span className="block font-semibold">Limit owner listings</span><span className="help !mt-1">Off: owners list free within the safety limits below. On: owners get the free number below, then need an owner plan (create them under Plans).</span></span>
+          <input type="checkbox" className="checkbox" checked={form.owner_pack_enabled} onChange={(e) => setForm({ ...form, owner_pack_enabled: e.target.checked })} />
+          <span><span className="block font-semibold">Charge a listing fee</span><span className="help !mt-1">Off: listing is free. On: a new listing goes for review only after the fee is paid. Listings already submitted are never charged.</span></span>
         </label>
-        <label className={`mt-4 block max-w-xs ${form.owner_listing_limit_enabled ? '' : 'opacity-50'}`}>
-          <span className="label">Free listings per owner</span>
-          <input className="field" type="number" min={1} max={1000} disabled={!form.owner_listing_limit_enabled} value={form.owner_free_quota} onChange={(e) => setForm({ ...form, owner_free_quota: e.target.value })} />
-          <span className="help">Active (not archived) listings before an owner plan is needed.</span>
+        <label className="mt-4 block max-w-xs">
+          <span className="label">Fee per listing (₹)</span>
+          <input className="field" type="number" min={1} max={100000} step="0.01" required={form.owner_pack_enabled} value={form.owner_listing_fee} onChange={(e) => setForm({ ...form, owner_listing_fee: e.target.value })} placeholder="e.g. 99" />
+          <span className="help">Including all taxes.</span>
         </label>
       </section>
       <section>

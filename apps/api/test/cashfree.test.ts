@@ -174,6 +174,24 @@ describe('Cashfree checkout and verified credit activation',()=>{
   expect((await webhook({...event,data:{...event.data,payment:{...event.data.payment,cf_payment_id:1453995084705707520}}})).status).toBe(400);
   expect(balance()).toBe(0);expect(row(order.orderId).status).toBe('CREATED');
  });
+ it('returns an owner to their own listing and lets it submit only after Cashfree confirms the pack',async()=>{
+  expect((await request('/v1/manage/settings','admin','PATCH',{owner_pack_enabled:false,owner_listing_fee_minor:4900})).status).toBe(200);
+  expect((await request('/v1/payments/order','owner','POST',{planId:'owner-listing-fee'})).status).toBe(409);
+  expect((await request('/v1/manage/settings','admin','PATCH',{owner_pack_enabled:true})).status).toBe(200);
+  const listing={title:'Owner house for sale',description:'Accurate house details with a private viewing address.',purpose:'SALE',propertyType:'House',priceMinor:450000000,bedrooms:2,bathrooms:2,areaSqft:1200,locality:'Villupuram',address:'12 Private Street',submit:false};
+  const {data:{id}}=await (await request('/v1/owner/properties','owner','POST',listing)).json() as any;
+  addProperty('someone-else');sqlite.prepare("UPDATE properties SET owner_uid='customer' WHERE id='someone-else'").run();
+  const order=await (await request('/v1/payments/order','owner','POST',{planId:'owner-listing-fee',propertyId:id})).json() as any;
+  expect(JSON.parse(upstream.mock.calls.at(-1)[1].body).order_meta.return_url).toBe(`https://vilha.in/list-property?edit=${id}&cashfree_order_id=${order.data.orderId}`);
+  await request('/v1/payments/order','owner','POST',{planId:'owner-listing-fee',propertyId:'someone-else'});
+  expect(JSON.parse(upstream.mock.calls.at(-1)[1].body).order_meta.return_url).toMatch(/^https:\/\/vilha\.in\/plans\?cashfree_order_id=/);
+  // An unpaid order grants nothing.
+  expect((await request(`/v1/owner/properties/${id}`,'owner','PUT',{...listing,submit:true})).status).toBe(402);
+  await webhook(success(order.data.orderId));
+  expect(row(order.data.orderId).status).toBe('CAPTURED');
+  expect((await request(`/v1/owner/properties/${id}`,'owner','PUT',{...listing,submit:true})).status).toBe(200);
+  expect(sqlite.prepare("SELECT allowance_total total,allowance_used used FROM subscriptions WHERE user_uid='owner'").get()).toMatchObject({total:1,used:1});
+ });
  it('creates server-priced orders, sends a real saved phone, and never exposes server credentials',async()=>{
   const order=await create();expect(order).toMatchObject({amount:4900,currency:'INR',paymentSessionId:'session_fixture',mode:'sandbox'});
   expect(JSON.stringify(order)).not.toMatch(/fixture_app|fixture_cashfree_secret/);

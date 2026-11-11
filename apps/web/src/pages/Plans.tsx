@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { CardSkeletonGrid, ErrorState, Modal, Notice } from '../components/ui';
+import { isDesktopBrowser, PayChoice } from '../components/PayChoice';
 import { api, ApiError, errorMessage } from '../lib/api';
+import { loadCashfree } from '../lib/checkout';
 import { date, money } from '../lib/format';
 import { useConfig, usePageMeta } from '../lib/hooks';
 import type { Plan } from '../types';
@@ -14,16 +16,6 @@ type Status = { kind: 'idle' } | { kind: 'waiting'; plan: string } | { kind: 'ac
 
 declare global {
   interface Window { Razorpay?: new (options: Record<string, unknown>) => { open: () => void; on: (event: string, handler: (response: { error?: { description?: string } }) => void) => void } }
-  interface Window { Cashfree?: (options:{mode:'sandbox'|'production'})=>{checkout:(options:{paymentSessionId:string;redirectTarget:'_modal'|'_self'})=>Promise<{error?:{message?:string};paymentDetails?:unknown}|undefined>} }
-}
-
-let cashfreeLoader:Promise<void>|null=null;
-function loadCashfree(){
-  if(window.Cashfree)return Promise.resolve();
-  cashfreeLoader??=new Promise<void>((resolve,reject)=>{
-    const script=document.createElement('script');script.src='https://sdk.cashfree.com/js/v3/cashfree.js';script.async=true;
-    script.onload=()=>resolve();script.onerror=()=>{script.remove();cashfreeLoader=null;reject(new Error('Secure checkout could not load. Please try again.'));};document.head.appendChild(script);
-  });return cashfreeLoader;
 }
 
 function loadCheckout() {
@@ -54,6 +46,9 @@ export function Plans() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [phonePlan,setPhonePlan]=useState<Plan|null>(null),[phone,setPhone]=useState(''),[phoneError,setPhoneError]=useState('');
   const [pendingOrder,setPendingOrder]=useState<PendingOrder|null>(null);
+  // Desktop checkout may not offer UPI, so desktop buyers choose: UPI on their phone (QR) or card/net banking here.
+  const [payChoice,setPayChoice]=useState<Plan|null>(null);
+  const highlightPlan=new URLSearchParams(location.search).get('plan');
   const checkVersion=useRef(0);
   const identity=useRef(user?.uid);identity.current=user?.uid;
   const resumed=useRef('');
@@ -129,9 +124,16 @@ export function Plans() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[returnOrder,user,accessLoading]);
 
-  const buy = async (plan: Plan) => {
+  useEffect(() => {
+    if (!highlightPlan || !plans) return;
+    const el = document.getElementById(`plan-${highlightPlan}`);
+    if (el) window.setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+  }, [highlightPlan, plans]);
+
+  const buy = async (plan: Plan, choiceMade = false) => {
     if (!paymentsEnabled) return;
-    if (!user) return navigate('/login', { state: { from: location.pathname } });
+    if (!user) return navigate('/login', { state: { from: location.pathname + location.search } });
+    if (paymentProvider === 'CASHFREE' && !choiceMade && isDesktopBrowser()) { setPayChoice(plan); return; }
     if(paymentProvider==='CASHFREE'&&!/^[6-9]\d{9}$/.test(profile?.phone||'')){setPhone('');setPhoneError('');setPhonePlan(plan);return;}
     await beginCheckout(plan);
   };
@@ -217,7 +219,7 @@ export function Plans() {
         ? [`${plan.listingAllowance} more active listings`, 'Same review and publishing', `Valid for ${plan.durationDays} days, no auto-renew`]
         : [`Unlock ${plan.creditLimit} ${plan.creditLimit === 1 ? 'property' : 'properties'}`, 'Full details, all photos and owner contact', `Credits valid for ${validity(plan.durationDays)}`, 'Unlocked properties stay unlocked'];
     return (
-      <section key={plan.id} className={`relative flex w-full flex-col rounded-[22px] border bg-white p-6 sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:w-[calc(20%-16px)] ${best ? 'border-brand shadow-[var(--shadow-card)] ring-2 ring-brand/30' : 'border-line'}`}>
+      <section key={plan.id} id={`plan-${plan.id}`} className={`relative flex w-full scroll-mt-24 flex-col rounded-[22px] border bg-white p-6 sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:w-[calc(20%-16px)] ${plan.id === highlightPlan ? 'border-ink ring-4 ring-[#f5b301]/60' : best ? 'border-brand shadow-[var(--shadow-card)] ring-2 ring-brand/30' : 'border-line'}`}>
         {best && <span className="absolute -top-3 left-6 rounded-full bg-brand-strong px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Best value</span>}
         <h3 className="text-lg font-bold">{plan.name}</h3>
         <p className="mt-4 text-[2.2rem] font-extrabold leading-none tracking-tight">{isFree ? 'Free' : money(plan.priceMinor)}</p>
@@ -240,6 +242,7 @@ export function Plans() {
 
   return (
     <div className="pb-20">
+      {payChoice && <PayChoice plan={payChoice} email={profile?.email ?? user?.email} onClose={() => setPayChoice(null)} onCard={() => { const plan = payChoice; setPayChoice(null); void buy(plan, true); }} />}
       {phonePlan&&<Modal title="Mobile number for checkout" description="Cashfree needs your mobile number to process this payment. It will also be saved to your Vilha profile." onClose={()=>{if(!busy)setPhonePlan(null)}}>
         <form onSubmit={async event=>{event.preventDefault();setPhoneError('');if(!/^[6-9]\d{9}$/.test(phone)){setPhoneError('Enter a valid 10-digit Indian mobile number.');return;}setBusy(phonePlan.id);try{await api('/v1/me/profile',{method:'PATCH',body:JSON.stringify({phone})},await token());await refresh();const plan=phonePlan;setPhonePlan(null);await beginCheckout(plan);}catch(error){setPhoneError(errorMessage(error));setBusy('');}}}>
           <label><span className="label">Mobile number</span><input className="field" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={event=>setPhone(event.target.value.replace(/\D/g,''))}/></label>

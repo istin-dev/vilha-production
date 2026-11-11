@@ -67,6 +67,9 @@ export type SiteConfig = {
   freeProperties: number;
   ownerListingLimitEnabled: boolean;
   ownerFreeQuota: number;
+  /** New listings need a paid listing fee at their final submit. */
+  ownerPackEnabled?: boolean;
+  ownerListingFeeMinor?: number;
   maxPropertyImages: number;
   maxUploadBytes: number;
   publicCoverPhoto: boolean;

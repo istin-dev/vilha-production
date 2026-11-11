@@ -1,3 +1,4 @@
+import { ownerPlanPurchasable } from './ownerPack';
 import {webhookText} from './requestBody';
 import type { Context } from 'hono';
 import type { Env,Variables } from '../types';
@@ -117,19 +118,23 @@ export async function runCashfreeMaintenance(env:Env){
 export async function createCashfreeOrder(c:AppContext){
   if(!checkoutAvailable(c.env))return c.json({error:{code:'PAYMENTS_UNAVAILABLE',message:'Online purchases are currently unavailable'}},503);
   const limit=await rateLimit(c,'cashfree-order',10,60000);if(!limit.allowed)return c.json({error:{message:'Please wait a moment before trying checkout again.'}},429);
-  const body=await c.req.json<{planId?:unknown}>().catch(()=>null);
+  const body=await c.req.json<{planId?:unknown;propertyId?:unknown}>().catch(()=>null);
   if(typeof body?.planId!=='string')return c.json({error:{message:'Choose a valid credit pack.'}},400);
   const plan=await c.env.DB.prepare("SELECT * FROM plans WHERE id=? AND archived_at IS NULL AND active=1 AND price_minor>0 AND access_mode IN ('PROPERTY_CREDITS','LISTING_ALLOWANCE')").bind(body.planId).first<any>();
   if(!plan)return c.json({error:{message:'Paid plan not found'}},404);
   if(plan.access_mode==='LISTING_ALLOWANCE'){
-    const setting=await c.env.DB.prepare("SELECT value_json FROM settings WHERE key='owner_listing_limit_enabled'").first<{value_json:string}>();
-    if(setting?.value_json!=='true')return c.json({error:{message:'Owner plans are not available right now'}},409);
+    const offered=await ownerPlanPurchasable(c.env.DB,plan.id);
+    if(!offered)return c.json({error:{message:'Owner plans are not available right now'}},409);
   }
   const user=await c.env.DB.prepare("SELECT firebase_uid,email,display_name,phone FROM users WHERE firebase_uid=? AND status='ACTIVE'").bind(c.get('user').uid).first<any>();
   if(!user||!/^[6-9]\d{9}$/.test(user.phone||''))return c.json({error:{code:'PHONE_REQUIRED',message:'Add your 10-digit mobile number before checkout.'}},409);
   const returnOrigin=c.env.PAYMENT_RETURN_ORIGIN;
   if(!returnOrigin||!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(returnOrigin))return c.json({error:{message:'Checkout return address is not configured'}},503);
+  // An owner paying from the listing form returns to that listing, and only if it is theirs.
+  const returningListing=plan.access_mode==='LISTING_ALLOWANCE'&&typeof body.propertyId==='string'&&/^[\w-]{1,100}$/.test(body.propertyId)
+    ?await c.env.DB.prepare('SELECT id FROM properties WHERE id=? AND owner_uid=?').bind(body.propertyId,user.firebase_uid).first<{id:string}>():null;
   const paymentId=id(),orderId='vilha_'+paymentId.replaceAll('-',''),stamp=now();
+  const returnPath=returningListing?`/list-property?edit=${encodeURIComponent(returningListing.id)}&cashfree_order_id=${orderId}`:`/plans?cashfree_order_id=${orderId}`;
   // The legacy NOT NULL column retains a namespaced compatibility marker only.
   // Canonical Cashfree IDs always live in provider_order_id/provider_payment_id.
   await c.env.DB.prepare(`INSERT INTO payments(id,user_uid,plan_id,razorpay_order_id,amount_minor,currency,status,receipt,created_at,updated_at,purchased_name,purchased_mode,purchased_days,purchased_limit,provider,provider_order_id,cashfree_mode)
@@ -140,7 +145,7 @@ export async function createCashfreeOrder(c:AppContext){
     const order=await providerRequest(c.env,'/orders',{method:'POST',headers:{'x-idempotency-key':paymentId,...clientDeviceHeaders(client)},body:JSON.stringify({
       order_id:orderId,order_amount:plan.price_minor/100,order_currency:'INR',
       customer_details:{customer_id:user.firebase_uid,customer_name:user.display_name,customer_email:user.email,customer_phone:user.phone},
-      order_meta:{return_url:`${returnOrigin}/plans?cashfree_order_id=${orderId}`,notify_url:new URL(c.req.url).origin+'/v1/payments/cashfree/webhook'},
+      order_meta:{return_url:`${returnOrigin}${returnPath}`,notify_url:new URL(c.req.url).origin+'/v1/payments/cashfree/webhook'},
       order_note:`Vilha ${plan.name}: ${plan.access_mode==='PROPERTY_CREDITS'?plan.credit_limit+' property credits':plan.listing_allowance+' listings'}`
     })});
     if(order.order_id!==orderId||order.order_currency!=='INR'||amountMinor(order.order_amount)!==plan.price_minor||typeof order.payment_session_id!=='string'||!order.payment_session_id)throw new Error('CASHFREE_INVALID_ORDER');

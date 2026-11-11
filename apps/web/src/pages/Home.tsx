@@ -13,7 +13,7 @@ const modeIcons = { 'buy-house': HomeIcon, 'rent-house': KeyRound, 'buy-land': L
 const modeHints = { 'buy-house': 'Homes and villas to own', 'rent-house': 'Homes on monthly rent', 'buy-land': 'Plots and farm land' } as const;
 
 export function Home() {
-  const { district, freeProperties } = useConfig();
+  const { district, freeProperties, ownerPackEnabled } = useConfig();
   const { access, accessLoading, token } = useAuth();
   // Hidden for members with a plan, and while we are still finding out.
   const unlimited = false;
@@ -155,7 +155,7 @@ export function Home() {
             ) : (
               <div className="rounded-3xl border border-dashed border-line bg-canvas">
                 <EmptyState icon={Building2} title="New listings are on their way" action={<Link to="/list-property" className="btn btn-primary">List your property<ArrowRight /></Link>}>
-                  Owners in {district} are adding their houses and land. Be one of the first to list yours — it’s free.
+                  Owners in {district} are adding their houses and land. Be one of the first to list yours{ownerPackEnabled ? '.' : ' — it’s free.'}
                 </EmptyState>
               </div>
             )}
@@ -213,11 +213,11 @@ export function Home() {
               <p className="eyebrow !text-[#5fe0c8]">For property owners</p>
               <h2 className="mt-3 text-3xl font-extrabold text-white sm:text-4xl">Sell or rent without a broker.</h2>
               <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/75">
-                List your houses and land for free. Add photos, set your price and get enquiries straight from serious buyers and tenants.
+                List your houses and land{ownerPackEnabled ? '' : ' for free'}. Add photos, set your price and get enquiries straight from serious buyers and tenants.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
-              <Link to="/list-property" className="btn btn-accent btn-lg">List your property free<ArrowRight /></Link>
+              <Link to="/list-property" className="btn btn-accent btn-lg">{ownerPackEnabled ? 'List your property' : 'List your property free'}<ArrowRight /></Link>
               <Link to="/contact" className="btn btn-lg border-white/25 bg-white/5 text-white hover:bg-white/10">Talk to us</Link>
             </div>
           </div>
@@ -250,7 +250,7 @@ export function Home() {
                 ['Is Vilha a broker?', 'No. Owners list their own houses and land, and you contact them directly. Vilha does not charge brokerage on any sale or rental.'],
                 ['What can I see for free?', 'Browse cover photos, prices, amenities and locality free. Unlock a paid property to read its full description, view additional photos and contact the owner. Properties labeled FREE need no credits. Paid properties display their cost before unlocking; unlocked access uses no additional credits unless an administrator locks it again.'],
                 ['How are listings checked?', 'Every listing is reviewed by the Vilha team before it is published. We check the listing content, but we do not inspect properties or verify legal ownership — always visit and check documents yourself.'],
-                ['How much does it cost to list a property?', 'Listing your house or land on Vilha is free.'],
+                ['How much does it cost to list a property?', ownerPackEnabled ? 'A small listing fee applies. You will see the amount before you pay, on the last step of listing your property.' : 'Listing your house or land on Vilha is free.'],
               ].map(([question, answer]) => (
                 <details key={question} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-ink">
